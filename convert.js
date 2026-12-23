@@ -57,12 +57,12 @@ export async function loadTantouQuestion({ yobi, yearKey, subject }) {
 // 整形時のタイトル・タグ（予備は司法と区別する）
 const YOBI_FMT = { examTitle: "司法試験予備試験", examTag: "司法試験予備試験" };
 
-// 年度・科目・種類の本文を、出力形式（ノーマル / Scrapbox 記法）に整形する。
-// 戻り値は { result, pdfUrl, subjectLabel }。未取り込みなら null。
+// 年度・科目・種類の本文を、出力形式（そのまま / Scrapbox 記法）に整形する。
+// 戻り値は { result, pdfUrl, pageRange, subjectLabel }。未取り込みなら null。
 export async function loadText({ yobi, yearKey, subject, docType, decorate }) {
   const entry = (await loadSubject({ yobi, yearKey, subject }))[docType];
   if (!entry?.paras?.length) return null;
-  const { paras, pdfUrl } = entry;
+  const { paras, pdfUrl, pageRange } = entry;
   const yearLabel = yearKeyToLabel(yearKey);
   const subjectLabel = yobi ? subject : subjectInfo(yearKey, subject)[2];
   const fmt = yobi ? [YOBI_FMT] : [];
@@ -78,5 +78,5 @@ export async function loadText({ yobi, yearKey, subject, docType, decorate }) {
           decorate,
           ...fmt,
         );
-  return { result, pdfUrl, subjectLabel };
+  return { result, pdfUrl, pageRange, subjectLabel };
 }
