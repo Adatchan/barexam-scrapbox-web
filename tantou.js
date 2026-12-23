@@ -1,8 +1,8 @@
 // =============================================================================
-// しほしけ短答ダウンローダー  UI 層 + リンク探索
+// しほしけコンバーター（短答式） UI 層
 //
 // 司法試験「短答式」の問題（憲法・民法・刑法）と正答及び配点を、年度別・
-// 科目別に法務省ウェブの原典PDFから取得して保存する。論文式コンバーター
+// 科目別に法務省ウェブの原典PDFから取得して保存する。論文式の画面
 // （app.js）と取得基盤・PDF出力を共有する:
 //   years.js   年度→法務省ページURL対応表（日次クロールが自動更新）
 //   data.js    yearKeyToLabel（年度キー→表示ラベル）
@@ -15,11 +15,14 @@
 // =============================================================================
 import { YEAR_URL_MAP, RESULTS_URL_MAP } from "./years.js";
 import { YOBI_YEAR_URL_MAP, YOBI_RESULTS_URL_MAP } from "./yobi-years.js";
-import { yearKeyToLabel, subjectSystem, SYSTEM_BG } from "./data.js";
+import {
+  yearKeyToLabel,
+  yearKeyToDisplay,
+  yearKeyToShort,
+} from "./data.js";
 import { TANTOU_NEWS } from "./news.js";
 import { fetchPdf } from "./moj.js";
 import { loadTantouQuestion } from "./convert.js";
-import { celebrate, alarmError, showToast } from "./effects.js";
 import { tantouSubjects } from "./tantou-moj.js";
 import {
   TANTOU_SUBJECTS,
@@ -35,20 +38,15 @@ import {
   yobiSubjectCandidates,
 } from "./yobi-moj.js";
 import { buildStampedPdf, loadFflate } from "./pdfout.js";
-import { enhanceSelect } from "./colorselect.js";
 import {
-  setStatus,
   clearStatus,
-  clearStaleStatus,
-  addNote,
-  setActionButtons,
-  startBusy,
-  initNewsBar,
+  isRunning,
+  bindAction,
   triggerDownload,
-  closeDialog,
   setupDialog,
-  buildHitCard,
-  setupImageZoom,
+  setupCommonDialogs,
+  fillSelect,
+  buildHit,
 } from "./ui.js";
 import {
   searchSubject,
@@ -117,28 +115,11 @@ function resolveSourceUrls(yearKey, subject) {
 // ─── 画面初期化 ───────────────────────────────────────────────────────────
 // 試験種別の切替時にも呼ぶため、年度・科目のリストを作り直す。
 function initSelectors() {
-  const yearSelect = $("year");
-  yearSelect.innerHTML = "";
-  for (const k of supportedYearKeys()) {
-    const opt = document.createElement("option");
-    opt.value = k;
-    opt.textContent = yearKeyToLabel(k);
-    yearSelect.appendChild(opt);
-  }
-  if (yearSelect._cs) yearSelect._cs.refresh();
-
-  const subjSelect = $("subject");
-  subjSelect.innerHTML = "";
-  for (const s of subjects()) {
-    const opt = document.createElement("option");
-    opt.value = s;
-    opt.textContent = s;
-    const sys = subjectSystem(s);
-    if (sys) opt.style.backgroundColor = SYSTEM_BG[sys];
-    subjSelect.appendChild(opt);
-  }
-  // 科目リストを作り直したらカスタムドロップダウンを再同期する
-  if (subjSelect._cs) subjSelect._cs.refresh();
+  fillSelect(
+    $("year"),
+    supportedYearKeys().map((k) => [k, yearKeyToDisplay(k)]),
+  );
+  fillSelect($("subject"), subjects().map((s) => [s, s]));
 }
 
 // ─── 保存されるファイルの案内 ─────────────────────────────────────────────
@@ -147,7 +128,9 @@ function initSelectors() {
 function updateSaveInfo() {
   const yobi = isYobi();
   const subject = $("subject").value;
-  $("result-title").textContent = `${currentYearLabel()} ${yobi ? "予備試験" : "司法試験"} 短答式 ${subject}`;
+  $("result-year").textContent = yearKeyToDisplay($("year").value);
+  $("result-subject").textContent =
+    `${yobi ? "予備試験" : "司法試験"} 短答式 ${subject}`;
 
   const def = yobi ? YOBI_TANTOU_DEF[subject] : null;
   const question =
@@ -160,18 +143,16 @@ function updateSaveInfo() {
       : "各問の正解と配点をまとめた表を保存します。";
   $("q-info").textContent = question;
   $("a-info").textContent = answer;
-  $("zip-info").textContent =
-    "問題と正答及び配点の2点を、1つのフォルダにまとめたzipで保存します。";
 }
 
-// ─── 実行ボタン ───────────────────────────────────────────────────────────
-// 状態表示（#status）とボタン内の進捗は ui.js が担う。処理中は次のボタンを
-// すべて無効化する。
-setActionButtons(["q-save", "a-save", "zip-save"]);
-
-function currentYearLabel() {
-  return yearKeyToLabel($("year").value);
+// 資料を選び直したとき。前の資料についての結果表示を消す（処理中は残す）
+function onSelectionChange() {
+  if (!isRunning()) clearStatus();
+  updateSaveInfo();
 }
+
+// ─── 保存 ─────────────────────────────────────────────────────────────────
+// 以下の save* は bindAction() から呼ばれ、完了の文を返す（失敗は例外にする）。
 
 // 1種類（問題 or 正答）の原典PDFを取得し、左上の見出しスタンプと出典
 // フッターを印字したバイト列と基本ファイル名を返す。
@@ -180,7 +161,7 @@ function currentYearLabel() {
 // 予備の分割科目はグループPDFから当該科目だけ、それ以外（司法、予備の一般教養）
 // は表紙などを除いた本文のみ。まだ取り込まれていない資料は全ページを保存する。
 // 正答及び配点は表紙が無いので常に全体。
-async function buildOnePdf(yearKey, subject, docType, sourceUrls) {
+async function buildOnePdf(yearKey, subject, docType, sourceUrls, note) {
   const yearLabel = yearKeyToLabel(yearKey);
   let pdfUrl;
   let pageRange = null;
@@ -190,7 +171,7 @@ async function buildOnePdf(yearKey, subject, docType, sourceUrls) {
       ({ pdfUrl, pageRange } = entry);
     } else {
       pdfUrl = await findQuestionPdfUrl(yearKey, subject);
-      addNote(
+      note(
         "ページ範囲のデータがまだ無いため、問題は元のPDFの全ページを保存します。",
       );
     }
@@ -213,95 +194,70 @@ async function buildOnePdf(yearKey, subject, docType, sourceUrls) {
   return { bytes, baseName };
 }
 
-// ─── 保存処理（問題 / 正答 単体） ─────────────────────────────────────────
-async function saveSingle(docType, buttonId) {
+// 問題・正答のどちらか1つを保存する
+async function saveSingle(docType, progress, note) {
   const yearKey = $("year").value;
   const subject = $("subject").value;
-  const busy = startBusy(buttonId, "PDF作成中");
-  clearStatus();
-  busy.progress(0.05);
-  try {
-    const sourceUrls = await resolveSourceUrls(yearKey, subject);
-    busy.progress(0.4);
-    const { bytes, baseName } = await buildOnePdf(
-      yearKey,
-      subject,
-      docType,
-      sourceUrls,
-    );
-    busy.progress(0.95);
-    triggerDownload(
-      new Blob([bytes], { type: "application/pdf" }),
-      `${baseName}.pdf`,
-    );
-    busy.progress(1.0);
-    celebrate("PDFを保存", `${docType}を保存しました`);
-    showToast(`${docType}のPDFを保存しました`);
-  } catch (e) {
-    setStatus(`${docType}のPDFを作成できませんでした: ${e.message}`, "error");
-    alarmError("エラー", e.message);
-  } finally {
-    busy.done();
-  }
+  progress(0.05);
+  const sourceUrls = await resolveSourceUrls(yearKey, subject);
+  progress(0.4);
+  const { bytes, baseName } = await buildOnePdf(
+    yearKey,
+    subject,
+    docType,
+    sourceUrls,
+    note,
+  );
+  triggerDownload(
+    new Blob([bytes], { type: "application/pdf" }),
+    `${baseName}.pdf`,
+  );
+  return `「${baseName}.pdf」を保存しました。`;
 }
 
-// ─── 保存処理（問題＋正答 一式zip） ───────────────────────────────────────
-async function saveZip() {
+// 問題と正答を、1つのzipにまとめて保存する
+async function saveZip(progress, note) {
   const yearKey = $("year").value;
   const subject = $("subject").value;
-  const yearLabel = currentYearLabel();
-  const busy = startBusy("zip-save", "zip作成中");
-  clearStatus();
-  busy.progress(0.05);
-  try {
-    const folder = `${yearLabel}${examLabel()}短答式${subject}一式`;
-    const sourceUrls = await resolveSourceUrls(yearKey, subject);
-    busy.progress(0.3);
-    const files = {};
-    let done = 0;
-    // 問題・正答を並列に取得・整形する（失敗は種類ごとに隔離）
-    await Promise.allSettled(
-      DOC_TYPES.map(async (docType) => {
-        try {
-          const { bytes, baseName } = await buildOnePdf(
-            yearKey,
-            subject,
-            docType,
-            sourceUrls,
-          );
-          files[`${folder}/${baseName}.pdf`] = new Uint8Array(bytes);
-        } catch (e) {
-          addNote(`${docType}は取得できませんでした（${e.message}）`);
-        } finally {
-          busy.progress(0.3 + 0.6 * (++done / DOC_TYPES.length));
-        }
-      }),
-    );
+  progress(0.05);
+  const folder = `${yearKeyToLabel(yearKey)}${examLabel()}短答式${subject}一式`;
+  const sourceUrls = await resolveSourceUrls(yearKey, subject);
+  progress(0.3);
+  const files = {};
+  let done = 0;
+  // 問題・正答を並列に取得・整形する（失敗は種類ごとに隔離）
+  await Promise.all(
+    DOC_TYPES.map(async (docType) => {
+      try {
+        const { bytes, baseName } = await buildOnePdf(
+          yearKey,
+          subject,
+          docType,
+          sourceUrls,
+          note,
+        );
+        files[`${folder}/${baseName}.pdf`] = new Uint8Array(bytes);
+      } catch (e) {
+        note(`${docType}は取得できませんでした（${e.message}）。`);
+      }
+      progress(0.3 + 0.6 * (++done / DOC_TYPES.length));
+    }),
+  );
 
-    const names = Object.keys(files);
-    if (names.length === 0)
-      throw new Error("いずれのPDFも取得できませんでした。");
-
-    const { zipSync } = await loadFflate();
-    const zipped = zipSync(files, { level: 0 }); // PDFは圧縮済みなので格納のみ
-    triggerDownload(
-      new Blob([zipped], { type: "application/zip" }),
-      `${folder}.zip`,
-    );
-    busy.progress(1.0);
-    celebrate("zipを保存", "問題＋正答をまとめました");
-    showToast("一式zipを保存しました");
-  } catch (e) {
-    setStatus(`一式zipを作成できませんでした: ${e.message}`, "error");
-    alarmError("エラー", e.message);
-  } finally {
-    busy.done();
-  }
+  const n = Object.keys(files).length;
+  if (n === 0) throw new Error("どのPDFも取得できませんでした。");
+  const { zipSync } = await loadFflate();
+  const zipped = zipSync(files, { level: 0 }); // PDFは圧縮済みなので格納のみ
+  triggerDownload(
+    new Blob([zipped], { type: "application/zip" }),
+    `${folder}.zip`,
+  );
+  return `「${folder}.zip」（${n}点）を保存しました。`;
 }
 
 // ─── 全文検索 ─────────────────────────────────────────────────────────────
 // 事前に取り出した問題文の索引（converted/search/tantou-<試験>/）を科目単位で
-// 読み、キーワードに一致する年度をカードで一覧する。カードを押すと画面の
+// 読み、キーワードに一致する年度を一覧する。結果を押すと画面の
 // 選択欄（試験・年度・科目）へ反映する。正答及び配点は検索の対象外。
 let searchToken = 0; // 連打時に古い検索結果で上書きしないための世代番号
 
@@ -310,22 +266,13 @@ function searchIsYobi() {
   return !!el && el.value === "yobi";
 }
 
-// 科目プルダウンを、ダイアログで選ばれている試験に合わせて作り直す。
+// 科目の選択リストを、ダイアログで選ばれている試験に合わせて作り直す。
 // 同じ名前の科目があれば選んだままにし、無ければメイン画面の科目に合わせる。
 function buildSearchSubjects() {
   const sel = $("search-subject");
   const keep = sel.value || $("subject").value;
-  sel.innerHTML = "";
-  for (const s of tantouSubjects(searchIsYobi())) {
-    const opt = document.createElement("option");
-    opt.value = s;
-    opt.textContent = s;
-    const sys = subjectSystem(s);
-    if (sys) opt.style.backgroundColor = SYSTEM_BG[sys];
-    sel.appendChild(opt);
-  }
+  fillSelect(sel, tantouSubjects(searchIsYobi()).map((s) => [s, s]));
   if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
-  if (sel._cs) sel._cs.refresh();
 }
 
 // ダイアログを開くたびに、メイン画面の試験・科目に合わせる
@@ -347,7 +294,7 @@ async function onSearch() {
   const query = $("search-input").value.trim();
   const results = $("search-results");
   const status = $("search-status");
-  results.innerHTML = "";
+  results.replaceChildren();
   if (!normalizeQuery(query)) {
     status.textContent = "キーワードを入力してください。";
     return;
@@ -355,7 +302,7 @@ async function onSearch() {
   const yobi = searchIsYobi();
   const subject = $("search-subject").value;
   const token = ++searchToken;
-  status.textContent = `「${subject}」を検索中…`;
+  status.textContent = `「${subject}」を検索しています…`;
   try {
     const { hits, searchedYears, missingYears } = await searchSubject({
       yobi,
@@ -378,9 +325,13 @@ async function onSearch() {
     }
     status.textContent = `「${query}」: ${hits.length}年度（${searchedYears}年度分を検索）${missingNote}`;
     for (const hit of hits) {
+      // 最初に一致した設問番号も出す（ほかの問にも一致していれば「ほか」）
+      const q = hit.question
+        ? ` ${hit.question}${hit.count > 1 ? "ほか" : ""}`
+        : "";
       results.appendChild(
-        buildHitCard(hit, { showQuestion: true, showDocType: false }, (h) =>
-          applySearchHit(h, yobi),
+        buildHit(hit, `${yearKeyToShort(hit.yearKey)}${q}`, () =>
+          applySearchHit(hit, yobi),
         ),
       );
     }
@@ -390,86 +341,62 @@ async function onSearch() {
   }
 }
 
-// カードの年度・科目を画面の選択欄へ反映する。ダイアログで試験を切り替えて
-// 検索していた場合は、メイン画面もそちらに合わせる。保存の対象年度（正答の
-// 結果ページが未登録の年度は選択肢に無い）に無ければ、その旨を知らせる。
+// 検索結果の年度・科目を画面の選択欄へ反映する。ダイアログで試験を切り替えて
+// 検索していた場合は、メイン画面もそちらに合わせる。正答が未掲載で保存の対象に
+// なっていない年度は、ダイアログを開いたままその旨を知らせる。
 function applySearchHit(hit, yobi) {
+  const ready = hit.yearKey in (yobi ? YOBI_RESULTS_URL_MAP : RESULTS_URL_MAP);
+  if (!ready) {
+    $("search-status").textContent =
+      `${yearKeyToShort(hit.yearKey)}は、正答及び配点がまだ掲載されていないため選べません。`;
+    $("search-status").scrollIntoView({ block: "center" });
+    return;
+  }
   if (isYobi() !== yobi) {
-    const radio = document.querySelector(
+    document.querySelector(
       `input[name="exam"][value="${yobi ? "yobi" : "shihou"}"]`,
-    );
-    if (radio) {
-      radio.checked = true;
-      initSelectors();
-      clearStatus();
-    }
+    ).checked = true;
+    initSelectors();
   }
-  const year = $("year");
-  const inList = [...year.options].some((o) => o.value === hit.yearKey);
-  if (inList) year.value = hit.yearKey;
+  $("year").value = hit.yearKey;
   $("subject").value = hit.subject;
-  for (const id of ["year", "subject"]) {
-    if ($(id)._cs) $(id)._cs.refresh();
-  }
-  clearStaleStatus();
-  updateSaveInfo();
-  closeDialog($("search-dialog"));
-  showToast(
-    inList
-      ? `${hit.yearLabel} ${hit.subject} を選びました`
-      : `${hit.yearLabel}はまだ正答及び配点が掲載されていないため選べません`,
-  );
+  onSelectionChange();
+  $("search-dialog").close();
+  $("result-title").focus(); // 選んだ資料の見出しまで画面を送る
 }
 
 // ── 起動 ─────────────────────────────────────────────────────────────────
 window.addEventListener("DOMContentLoaded", () => {
   initSelectors();
-  // 全プルダウンを同じカスタムドロップダウンに揃える。科目だけ系統色を付ける。
-  enhanceSelect($("year"));
-  enhanceSelect($("subject"), (v) => SYSTEM_BG[subjectSystem(v)]);
-  initNewsBar(TANTOU_NEWS);
-  // 試験種別の切替で年度・科目リストを作り直し、案内・状態表示を更新する
-  for (const r of document.querySelectorAll('input[name="exam"]')) {
-    r.addEventListener("change", () => {
-      initSelectors();
-      clearStatus();
-      updateSaveInfo();
-    });
-  }
-  for (const id of ["year", "subject"]) {
-    $(id).addEventListener("change", () => {
-      clearStaleStatus();
-      updateSaveInfo();
-    });
-  }
   updateSaveInfo();
-  $("q-save").addEventListener("click", () => saveSingle("問題", "q-save"));
-  $("a-save").addEventListener("click", () =>
-    saveSingle("正答及び配点", "a-save"),
-  );
-  $("zip-save").addEventListener("click", saveZip);
+  for (const id of ["year", "subject"])
+    $(id).addEventListener("change", onSelectionChange);
+  // 試験種別の切替で年度・科目を作り直す
+  $("exam").addEventListener("change", () => {
+    initSelectors();
+    onSelectionChange();
+  });
 
-  // ダイアログ（ヘルプ・全文検索）。背景クリック・Escでも閉じる。
-  setupDialog("help-dialog", "help", "help-close");
-  setupImageZoom($("help-dialog")); // ヘルプの画面図はその場で拡大表示
-  enhanceSelect($("search-subject"), (v) => SYSTEM_BG[subjectSystem(v)]);
-  setupDialog("search-dialog", "search-open", "search-close", () => {
+  const failed = "PDFを作成できませんでした。";
+  bindAction("zip-save", "zipを作成できませんでした。", saveZip);
+  bindAction("q-save", failed, (...a) => saveSingle("問題", ...a));
+  bindAction("a-save", failed, (...a) => saveSingle("正答及び配点", ...a));
+
+  setupCommonDialogs(TANTOU_NEWS);
+  setupDialog("search-dialog", ["search-open"], () => {
     initSearchControls();
     preloadSelectedSearch();
     $("search-input").focus();
   });
-  for (const r of document.querySelectorAll('input[name="search-exam"]')) {
-    r.addEventListener("change", () => {
-      buildSearchSubjects();
-      preloadSelectedSearch();
-      $("search-results").innerHTML = "";
-      $("search-status").textContent =
-        "キーワードを入力して「検索」を押してください。";
-    });
-  }
+  $("search-exam").addEventListener("change", () => {
+    buildSearchSubjects();
+    preloadSelectedSearch();
+    $("search-results").replaceChildren();
+    $("search-status").textContent = "";
+  });
   $("search-subject").addEventListener("change", preloadSelectedSearch);
-  $("search-run").addEventListener("click", onSearch);
-  $("search-input").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") onSearch();
+  $("search-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    onSearch();
   });
 });

@@ -177,7 +177,7 @@ function makeSnippet(text, start, end, minFrom = 0) {
   };
 }
 
-// 一致箇所より前で最後に現れた設問番号（〔第１２問〕など）。短答式のカードで
+// 一致箇所より前で最後に現れた設問番号（〔第１２問〕など）。短答式の結果で
 // 「どの問か」を示すのに使う。見つからなければ null。
 const QUESTION_RE = /〔第[0-9０-９]+問〕/g;
 function questionAt(text, pos) {
