@@ -54,6 +54,8 @@ import {
   setupDialog,
   buildHitCard,
   setupImageZoom,
+  setupFilterToggle,
+  setupSaveSheet,
 } from "./ui.js";
 import {
   searchSubject,
@@ -62,13 +64,6 @@ import {
 } from "./search.js";
 
 const $ = (id) => document.getElementById(id);
-
-// 種類セグメントの表示名（値は「試験問題」等のまま。JSON・ファイル名に使う）
-const TYPE_SHORT = {
-  試験問題: "問題",
-  出題の趣旨: "趣旨",
-  採点実感: "実感",
-};
 
 // 種類（試験問題／出題の趣旨／採点実感）の現在値と設定
 function currentType() {
@@ -110,7 +105,7 @@ function initSelectors() {
   const yobi = isYobi();
 
   // 種類: 予備に採点実感は無いため2種類。司法は3種類。
-  // セグメント（ラジオ）で作り、表示は短縮名（問題・趣旨・実感）にする。
+  // チップ（中身はラジオ）で作る。
   const typeBox = $("type");
   const keepType = currentType();
   typeBox.innerHTML = "";
@@ -119,15 +114,14 @@ function initSelectors() {
     : ["試験問題", "出題の趣旨", "採点実感"];
   for (const t of typeOpts) {
     const label = document.createElement("label");
-    label.className = "seg-item";
+    label.className = "chip";
     const input = document.createElement("input");
     input.type = "radio";
     input.name = "type";
     input.value = t;
-    input.setAttribute("aria-label", t);
     input.checked = t === keepType;
     const span = document.createElement("span");
-    span.textContent = TYPE_SHORT[t] || t;
+    span.textContent = t;
     label.append(input, span);
     typeBox.appendChild(label);
   }
@@ -237,12 +231,14 @@ function buildSearchSubjects(preferMain) {
     : ["試験問題", "出題の趣旨", "採点実感"];
   for (const t of types) {
     const label = document.createElement("label");
-    label.className = "radio";
+    label.className = "chip";
     const cb = document.createElement("input");
     cb.type = "checkbox";
     cb.value = t;
     cb.checked = true;
-    label.append(cb, document.createTextNode(t));
+    const span = document.createElement("span");
+    span.textContent = t;
+    label.append(cb, span);
     typeBox.appendChild(label);
   }
 }
@@ -448,7 +444,11 @@ async function refreshResult() {
   const token = ++refreshToken;
   const sel = currentSelection();
   const { yobi, yearKey, subject, docType, decorate } = sel;
-  $("result-title").textContent = `${yearKeyToLabel(yearKey)} ${yobi ? "予備試験" : "司法試験"} ${subject} ${docType}`;
+  const examName = yobi ? "予備試験" : "司法試験";
+  $("result-title").textContent = `${yearKeyToLabel(yearKey)} ${examName} ${subject}`;
+  // 狭い画面でたたんだ選択欄の1行表示と、抜粋PDFの対象の種類
+  $("filter-summary").textContent = `${examName}・${yearKeyToLabel(yearKey).replace(/\(.*/, "")}・${subject}`;
+  $("pdf-pill").textContent = docType;
   // 読み込みの間は前のテキストを薄く残し、ちらつきを抑える
   $("result").classList.add("stale");
   resetResultActions();
@@ -468,7 +468,7 @@ async function refreshResult() {
         (docType === "試験問題"
           ? ""
           : "出題の趣旨・採点実感は例年9〜11月頃に公表されるため、まだ公表されていない可能性もあります。") +
-          "法務省ウェブに掲載済みなら、原典PDFをブラウザ内で解析してテキストにできます（数十秒かかることがあります）。PDFで保存するだけなら、上の「ファイルで保存」をそのまま押せます。",
+          "法務省ウェブに掲載済みなら、原典PDFをブラウザ内で解析してテキストにできます（数十秒かかることがあります）。PDFで保存するだけなら、「ファイルで保存」をそのまま押せます。",
         true,
       );
       return;
@@ -1014,6 +1014,8 @@ window.addEventListener("DOMContentLoaded", () => {
   $("save-zip").addEventListener("click", onSaveSourceZip);
   $("save-llm").addEventListener("click", onSaveLlm);
   updateSavePills();
+  setupFilterToggle();
+  setupSaveSheet();
   refreshResult();
 
   // ダイアログ（ヘルプ・全文検索）。背景クリック・Escでも閉じる。

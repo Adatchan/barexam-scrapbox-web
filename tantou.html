@@ -14,7 +14,7 @@
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self';
-        script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-vy54MRv+5U4angFvbFVy8myrLDtuMQva8nMzn4UECYA=' 'sha256-IjyLB7DGZM0OlwDxRmIXziTd64H5knNigNmJb28kNRQ=' 'sha256-7DOYGk2QAn/+aKHY0w/vjYQiSS2V6TEl5z41TfFt2Lc=' 'sha256-8SE+eERaHoK0uCnZfks3lNt56j/PS333DN2dLCR6HkM=';
+        script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-vy54MRv+5U4angFvbFVy8myrLDtuMQva8nMzn4UECYA=' 'sha256-IjyLB7DGZM0OlwDxRmIXziTd64H5knNigNmJb28kNRQ=' 'sha256-XMXusJLjQ5ErlpQB18DS4nAA17NKC5mZ+mC+YOnWOSM=' 'sha256-8SE+eERaHoK0uCnZfks3lNt56j/PS333DN2dLCR6HkM=';
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
@@ -39,7 +39,7 @@
             location.hash,
         );
     </script>
-    <meta name="theme-color" content="#004679" />
+    <meta name="theme-color" content="#1565c0" />
     <meta name="color-scheme" content="light" />
     <meta
       name="description"
@@ -69,353 +69,356 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=BIZ+UDGothic:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./style.css?v=494d83b952" />
+    <link rel="stylesheet" href="./style.css?v=370751dc3e" />
   </head>
   <body>
-    <main class="app">
-      <header class="hero">
-        <div class="hero-top">
-          <h1>しほしけ短答ダウンローダー<span class="beta">β版</span></h1>
-          <div class="hero-actions">
-            <button id="search-open" class="btn-icon" type="button" aria-label="全文検索">
-              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg><span class="btn-icon-text">全文検索</span>
-            </button>
-            <button id="help" class="btn-icon" type="button" aria-label="使い方・FAQ">
-              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14" /><path d="M12 17.5v.01" /></svg><span class="btn-icon-text">使い方</span>
-            </button>
+    <header class="appbar">
+      <div class="hero-top">
+        <h1>しほしけ短答ダウンローダー<span class="beta">β版</span></h1>
+        <div class="hero-actions">
+          <button id="search-open" class="btn-icon" type="button" aria-label="全文検索">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" /></svg><span class="btn-icon-text">全文検索</span>
+          </button>
+          <button id="help" class="btn-icon" type="button" aria-label="使い方・FAQ">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z" /></svg><span class="btn-icon-text">使い方</span>
+          </button>
+        </div>
+      </div>
+      <nav class="tool-switch" aria-label="ツールの切り替え">
+        <a class="tool-tab" href="./">論文式コンバーター</a>
+        <a class="tool-tab" href="./tantou.html" aria-current="page">短答ダウンローダー</a>
+        <span class="tool-desc">法務省の公表PDFから、短答式の問題と正答及び配点を保存します</span>
+      </nav>
+    </header>
+
+    <details class="news-bar" id="news">
+      <summary aria-label="更新情報">
+        <span class="news-tag">更新</span>
+        <span id="news-latest" class="news-latest"></span>
+        <span class="news-more">すべて見る</span>
+      </summary>
+      <ul id="news-list" class="news-list"></ul>
+    </details>
+
+    <main class="layout layout-tantou">
+      <section class="side" aria-label="資料の選択">
+        <div class="form" id="filters">
+          <h2 class="card-title">資料を選ぶ</h2>
+          <div class="chips" role="radiogroup" aria-label="試験">
+            <label class="chip"><input type="radio" name="exam" value="shihou" checked /><span>司法試験</span></label>
+            <label class="chip"><input type="radio" name="exam" value="yobi" /><span>予備試験</span></label>
+          </div>
+          <div class="field">
+            <label for="year">年度</label>
+            <select id="year"></select>
+          </div>
+          <div class="field">
+            <label for="subject">科目</label>
+            <select id="subject"></select>
           </div>
         </div>
-        <nav class="tool-switch" aria-label="ツールの切り替え">
-          <a class="tool-tab" href="./">論文式コンバーター</a>
-          <a class="tool-tab" href="./tantou.html" aria-current="page">短答ダウンローダー</a>
-          <span class="tool-desc">法務省の公表PDFから、短答式の問題と正答及び配点を保存します</span>
-        </nav>
-      </header>
+      </section>
 
-      <details class="news-bar" id="news">
-        <summary aria-label="更新情報">
-          <span class="news-tag">更新</span>
-          <span id="news-latest" class="news-latest"></span>
-          <span class="news-more">すべて見る</span>
-        </summary>
-        <ul id="news-list" class="news-list"></ul>
+      <div class="content">
+        <!-- 状態表示（注意・エラーのみ。空のときは表示しない）-->
+        <div id="status" class="status status-line" role="status" aria-live="polite"></div>
+
+        <!-- 保存できるファイル。押したボタンの中に進捗を表示する -->
+        <section class="result" aria-label="ファイルで保存">
+          <div class="result-head">
+            <h2 id="result-title" class="result-title"></h2>
+            <p class="result-note">押すと原典PDFを取得して保存します</p>
+          </div>
+          <ul class="save-info">
+            <li>
+              <span class="save-info-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" /></svg></span>
+              <div class="save-info-body">
+                <p class="save-info-name">問題PDF</p>
+                <p id="q-info" class="save-info-text"></p>
+              </div>
+              <button id="q-save" class="btn-save primary" type="button"
+                title="選択中の年度・科目の問題PDFを、見出しと出典フッターを付けて保存します">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" /></svg><span class="sr-only">問題PDFを</span><span class="btn-save-label">保存</span>
+              </button>
+            </li>
+            <li>
+              <span class="save-info-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" /></svg></span>
+              <div class="save-info-body">
+                <p class="save-info-name">正答・配点PDF</p>
+                <p id="a-info" class="save-info-text"></p>
+              </div>
+              <button id="a-save" class="btn-save" type="button"
+                title="同じ年度の正答及び配点のPDFを、見出しと出典フッターを付けて保存します">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" /></svg><span class="sr-only">正答・配点PDFを</span><span class="btn-save-label">保存</span>
+              </button>
+            </li>
+            <li>
+              <span class="save-info-icon"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z" /></svg></span>
+              <div class="save-info-body">
+                <p class="save-info-name">一式 zip（2点）</p>
+                <p id="zip-info" class="save-info-text"></p>
+              </div>
+              <button id="zip-save" class="btn-save" type="button"
+                title="問題と正答及び配点の2点を1つのzipにまとめて保存します">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" /></svg><span class="sr-only">一式 zipを</span><span class="btn-save-label">保存</span>
+              </button>
+            </li>
+          </ul>
+          <p class="save-common"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z" /></svg><span>どのPDFにも、左上に年度・科目・種類の見出し、下部に出典と加工した旨のフッター（原典PDFへのリンク付き）を印字します。</span></p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="foot">
+      <p class="disclaimer">
+        本サービスは法務省非公式の個人開発ツールです。保存されるPDFは
+        <a
+          href="https://www.moj.go.jp/jinji/shihoushiken/shihoushiken_index.html"
+          target="_blank"
+          rel="noopener"
+          >法務省ウェブサイト</a
+        >掲載のコンテンツに出典・加工表示を付して複製したものです。学習の際は原典をご確認ください。
+      </p>
+      <p class="foot-links">
+        <a
+          class="repo-link"
+          href="https://github.com/Adatchan/barexam-scrapbox-web"
+          target="_blank"
+          rel="noopener"
+        >
+          <svg
+            class="gh-icon"
+            viewBox="0 0 16 16"
+            width="14"
+            height="14"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path
+              fill="currentColor"
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+            />
+          </svg>
+          GitHub リポジトリ（ソースコード・MIT License）
+        </a>
+      </p>
+    </footer>
+
+    <dialog id="help-dialog" aria-label="ヘルプ">
+      <div class="help-head">
+        <h2>ヘルプ（よくある質問）</h2>
+        <button id="help-close" class="btn-close" type="button" aria-label="閉じる">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
+        </button>
+      </div>
+
+      <h3 class="help-group">はじめに</h3>
+
+      <details open>
+        <summary>このツールは何ですか？</summary>
+        <p>
+          司法試験・予備試験の短答式の問題と正答及び配点を、法務省ウェブサイトで公表されているPDFから取得して保存する、法務省非公式の個人開発ツールです。各PDFには年度・科目などの見出しと、出典・加工表示のフッターを付けて保存します。処理はすべてブラウザ内で行われ、登録やアカウントは不要です。
+        </p>
       </details>
 
-      <dialog id="help-dialog" aria-label="ヘルプ">
-        <div class="help-head">
-          <h2>ヘルプ（よくある質問）</h2>
-          <button id="help-close" class="btn-secondary" type="button">
-            閉じる
-          </button>
-        </div>
-
-        <h3 class="help-group">はじめに</h3>
-
-        <details open>
-          <summary>このツールは何ですか？</summary>
-          <p>
-            司法試験・予備試験の短答式の問題と正答及び配点を、法務省ウェブサイトで公表されているPDFから取得して保存する、法務省非公式の個人開発ツールです。各PDFには年度・科目などの見出しと、出典・加工表示のフッターを付けて保存します。処理はすべてブラウザ内で行われ、登録やアカウントは不要です。
-          </p>
-        </details>
-
-        <details open>
-          <summary>基本的な使い方は？</summary>
-          <p>
-            ①「試験」（司法試験・予備試験）・年度・科目を選ぶ →
-            ②「ファイルで保存」の「問題PDF」または「正答・配点PDF」を押すと、原典PDFを取得し、見出しと出典フッターを付けて保存します。「一式 zip」で2点をまとめて保存できます。
-            年度や科目が決まっていないときは、③「全文検索」でキーワードから探せます。
-          </p>
-          <figure class="help-figure">
-            <a href="./img/help/tantou-overview.webp" target="_blank" rel="noopener" title="押すと拡大表示">
-            <img
-              src="./img/help/tantou-overview.webp"
-              width="1200"
-              height="770"
-              loading="lazy"
-              alt="画面の構成。①試験・年度・科目の選択欄、②問題PDF・正答・配点PDF・一式zipの保存ボタン、③全文検索のボタン"
-            />
-            </a>
-            <figcaption>①で選ぶ → ②でPDFを保存。③の全文検索で年度を探すこともできる</figcaption>
-          </figure>
-        </details>
-
-        <details>
-          <summary>キーワードから年度を探せますか？</summary>
-          <p>画面右上の「全文検索」から、短答式の問題文を検索できます。</p>
-          <ol class="help-steps">
-            <li>ダイアログで試験（司法試験・予備試験）と科目を選ぶ</li>
-            <li>キーワードを入れて「検索」を押す（Enter でも可）</li>
-            <li>その科目の全年度から、キーワードを含む年度がカードで並ぶ（一致した設問番号も表示）。カードを押すと、その年度・科目が画面の選択欄に入るので、そのままPDFを保存できる</li>
-          </ol>
-          <ul class="help-notes">
-            <li>検索の対象は問題文だけです。正答及び配点は対象外です。</li>
-            <li>空白・改行の有無、全角・半角、英字の大文字・小文字は区別しません。空白で区切っても複数語の検索にはならず、空白を詰めた1つの語句として探します。</li>
-            <li>問題PDFから事前に取り出した文字に対して検索するので、法務省ウェブサイトへのアクセスは発生しません。新年度の掲載直後など、まだ文字を取り出していない年度は対象外です。PDFからの自動抽出のため、図表の中の文字などは検索できないことがあります。</li>
-          </ul>
-          <figure class="help-figure">
-            <a href="./img/help/tantou-search.webp" target="_blank" rel="noopener" title="押すと拡大表示">
-            <img
-              src="./img/help/tantou-search.webp"
-              width="1032"
-              height="1031"
-              loading="lazy"
-              alt="短答式の全文検索のダイアログ。キーワードを含む年度が、一致した設問番号つきのカードで並んでいる"
-            />
-            </a>
-            <figcaption>キーワードを含む年度が設問番号つきのカードで並ぶ。カードを押すと選択欄に入る</figcaption>
-          </figure>
-        </details>
-
-        <details>
-          <summary>「問題」と「正答及び配点」とは？</summary>
-          <p>
-            短答式について法務省が公表するのは、この2つです。<strong>問題</strong>は本試験で配布された問題冊子、<strong>正答及び配点</strong>は各問の正解と配点をまとめた表です。正答の表記は年度により「正答及び配点」または「正解及び配点」と揺れがありますが、本ツールはどちらの表記でも自動で探します。
-          </p>
-        </details>
-
-        <details>
-          <summary>対応している年度・科目は？</summary>
-          <p>
-            画面上部の「試験」で司法試験・予備試験を切り替えられます。<br />
-            ・司法試験: 短答式が憲法・民法・刑法の3科目別に出題されるようになった平成27年から最新年度まで（それ以前は系列単位の出題のため対象外）。<br />
-            ・予備試験: 平成23年から最新年度まで。科目は憲法・行政法・民法・商法・民事訴訟法・刑法・刑事訴訟法・一般教養科目。
-          </p>
-        </details>
-
-        <details>
-          <summary>新しい年度はいつ使えるようになりますか？</summary>
-          <p>
-            毎週月曜の朝に法務省ウェブサイトを自動巡回しています。短答式問題（例年7〜8月頃）と正答及び配点（例年8月頃）が法務省ウェブに掲載されると、1週間以内に自動で追加され、「更新情報」欄でお知らせします。予備試験の新年度も同じ巡回で自動的に追加されます（「更新情報」欄でのお知らせは司法試験のみです）。
-          </p>
-        </details>
-
-        <h3 class="help-group">保存する</h3>
-
-        <details>
-          <summary>3つの保存ボタンの違いは？</summary>
-          <p>
-            「問題PDF」は選択中の年度・科目の問題、「正答・配点PDF」は同じ年度の正答及び配点、「一式 zip」はその2点をまとめて1つのzipにします。いずれも全ページの左上に年度・科目・種類の見出しを、下部に出典と加工した旨のフッター（問題・正答及び配点の原典PDFへのリンクとファイル名付き）を印字して保存します。問題PDFは、表紙など設問の無い先頭ページを除いて保存します。
-          </p>
-        </details>
-
-        <details>
-          <summary>予備試験はまとめPDFから科目を切り出します</summary>
-          <p>
-            予備試験の短答式は、複数科目をまとめたPDF（「憲法・行政法」など）で公表されます。問題は選んだ科目のページだけを自動で切り出して保存します（科目の区切りを特定できない場合はグループ全体を保存します）。正答及び配点は1ページの表に複数科目が載っているため、グループ単位でそのまま保存します。
-          </p>
-        </details>
-
-        <h3 class="help-group">うまくいかないとき</h3>
-
-        <details>
-          <summary>エラーが出ます／PDFを取得できません</summary>
-          <p>
-            多くは、法務省ウェブサイト側でページの構成やリンクが変わったか、一時的な通信エラーです。画面に出たメッセージを確認し、少し時間をおいて試し直してください。特定の年度・科目だけが必ず失敗する場合はツール側の不具合の可能性が高いので、年度・科目と表示されたメッセージを添えて
-            <a
-              href="https://github.com/Adatchan/barexam-scrapbox-web/issues"
-              target="_blank"
-              rel="noopener"
-              >GitHub の Issue</a
-            >
-            からお知らせください。
-          </p>
-        </details>
-
-        <h3 class="help-group">このページの位置づけ・データと権利</h3>
-
-        <details>
-          <summary>テキストには変換しないのですか？出題の趣旨はありますか？</summary>
-          <p>
-            短答式は選択式（マークシート）で、図表や選択肢の配置が多くテキスト化に適さないため、本ツールは原典PDFの保存に特化しています。また、短答式には出題の趣旨・採点実感はありません。論文式の試験問題・出題の趣旨・採点実感をテキスト化したい場合は
-            <a href="./index.html">しほしけコンバーター（論文式）</a>
-            をご利用ください。
-          </p>
-        </details>
-
-        <details>
-          <summary>データはどこから取得していますか？</summary>
-          <p>
-            短答式はPDFをそのまま保存するツールなので、押すたびに原典PDFを取得します。その際は法務省ウェブサイトへの負荷を最小限にするため、原則として中継サーバー（Cloudflare
-            Worker）に保管済みのPDFを使い、まだ保管されていないPDFだけを法務省から取得して、以後はその保管分を配信します。過去問PDFは公表後に内容が変わらないため、同じPDFを法務省へ繰り返し取りに行くことはありません。
-          </p>
-        </details>
-
-        <details>
-          <summary>取得したPDFはどこかに送信されますか？</summary>
-          <p>
-            PDFの加工（ページの切り出しや見出し・出典フッターの印字）・保存はすべてお使いのブラウザ内で行われ、保存したファイルが外部に送られることはありません。アカウント登録もアクセス解析もありません。ブラウザから法務省ウェブサイトへ直接アクセスできない制約（CORS）があるため、PDFの取得だけは上記の中継サーバーを通りますが、中継するのは法務省サイト配下のURLだけで、そこで扱うのは公表済みのPDFのみです。
-          </p>
-        </details>
-
-        <details>
-          <summary>著作権は大丈夫ですか？学内などで共有してもよいですか？</summary>
-          <p>
-            本ツールは原則
-            <a
-              href="https://github.com/Adatchan/barexam-scrapbox-web/blob/main/LICENSE"
-              target="_blank"
-              rel="noopener"
-              >MIT License</a
-            >
-            で公開しています。ソースコードは、著作権表示とライセンス文を残すことを条件に、自由に利用・改変・再配布できます。
-          </p>
-          <p>
-            ただし、短答式問題・正答及び配点そのものは法務省ウェブサイトの公表資料に由来するため、MIT License の対象外です。これらには「公共データ利用規約（PDL1.0）」が適用され、出典の記載と加工した旨の表示を条件に、複製・共有・加工が認められています。本ツールが保存するPDFには出典・加工表示のフッターが自動で付くので、そのまま保持したうえで学内などで共有してください。
-          </p>
-        </details>
-      </dialog>
-
-      <!-- 全文検索（事前変換した問題の本文を対象。原典PDFは取得しない）-->
-      <dialog id="search-dialog" aria-label="全文検索">
-        <div class="help-head">
-          <h2>全文検索（短答式）</h2>
-          <button id="search-close" class="btn-secondary" type="button">
-            閉じる
-          </button>
-        </div>
-        <p class="search-note">
-          選んだ科目について、全年度の短答式の問題文をキーワードで検索します。結果のカードを押すと、その年度・科目が画面の選択欄に入るので、そのままPDFを保存できます。検索は事前に取り出した問題文に対して行うため、まだ取り出していない年度（新年度の掲載直後など）は対象外です。正答及び配点は検索の対象外です。
+      <details open>
+        <summary>基本的な使い方は？</summary>
+        <p>
+          ①「試験」（司法試験・予備試験）・年度・科目を選ぶ →
+          ②「問題PDF」または「正答・配点PDF」の「保存」を押すと、原典PDFを取得し、見出しと出典フッターを付けて保存します。「一式 zip」の「保存」で2点をまとめて保存できます。
+          年度や科目が決まっていないときは、③「全文検索」でキーワードから探せます。
         </p>
-        <div class="search-controls">
-          <div class="field">
-            <label>試験</label>
-            <div class="seg" role="radiogroup" aria-label="試験">
-              <label class="seg-item">
-                <input type="radio" name="search-exam" value="shihou" checked />
-                <span>司法試験</span>
-              </label>
-              <label class="seg-item">
-                <input type="radio" name="search-exam" value="yobi" />
-                <span>予備試験</span>
-              </label>
-            </div>
-          </div>
-          <div class="field">
-            <label for="search-subject">科目</label>
-            <select id="search-subject"></select>
-          </div>
+        <figure class="help-figure">
+          <a href="./img/help/tantou-overview.webp" target="_blank" rel="noopener" title="押すと拡大表示">
+          <img
+            src="./img/help/tantou-overview.webp"
+            width="1560"
+            height="930"
+            loading="lazy"
+            alt="画面の構成。①試験・年度・科目の選択欄、②問題PDF・正答・配点PDF・一式zipの保存ボタン、③全文検索のボタン"
+          />
+          </a>
+          <figcaption>①で選ぶ → ②でPDFを保存。③の全文検索で年度を探すこともできる</figcaption>
+        </figure>
+      </details>
+
+      <details>
+        <summary>キーワードから年度を探せますか？</summary>
+        <p>画面右上の「全文検索」から、短答式の問題文を検索できます。</p>
+        <ol class="help-steps">
+          <li>ダイアログで試験（司法試験・予備試験）と科目を選ぶ</li>
+          <li>キーワードを入れて「検索」を押す（Enter でも可）</li>
+          <li>その科目の全年度から、キーワードを含む年度がカードで並ぶ（一致した設問番号も表示）。カードを押すと、その年度・科目が画面の選択欄に入るので、そのままPDFを保存できる</li>
+        </ol>
+        <ul class="help-notes">
+          <li>検索の対象は問題文だけです。正答及び配点は対象外です。</li>
+          <li>空白・改行の有無、全角・半角、英字の大文字・小文字は区別しません。空白で区切っても複数語の検索にはならず、空白を詰めた1つの語句として探します。</li>
+          <li>問題PDFから事前に取り出した文字に対して検索するので、法務省ウェブサイトへのアクセスは発生しません。新年度の掲載直後など、まだ文字を取り出していない年度は対象外です。PDFからの自動抽出のため、図表の中の文字などは検索できないことがあります。</li>
+        </ul>
+        <figure class="help-figure">
+          <a href="./img/help/tantou-search.webp" target="_blank" rel="noopener" title="押すと拡大表示">
+          <img
+            src="./img/help/tantou-search.webp"
+            width="1080"
+            height="1140"
+            loading="lazy"
+            alt="短答式の全文検索のダイアログ。キーワードを含む年度が、一致した設問番号つきのカードで並んでいる"
+          />
+          </a>
+          <figcaption>キーワードを含む年度が設問番号つきのカードで並ぶ。カードを押すと選択欄に入る</figcaption>
+        </figure>
+      </details>
+
+      <details>
+        <summary>「問題」と「正答及び配点」とは？</summary>
+        <p>
+          短答式について法務省が公表するのは、この2つです。<strong>問題</strong>は本試験で配布された問題冊子、<strong>正答及び配点</strong>は各問の正解と配点をまとめた表です。正答の表記は年度により「正答及び配点」または「正解及び配点」と揺れがありますが、本ツールはどちらの表記でも自動で探します。
+        </p>
+      </details>
+
+      <details>
+        <summary>対応している年度・科目は？</summary>
+        <p>
+          「資料を選ぶ」の「司法試験」「予備試験」で試験を切り替えられます。<br />
+          ・司法試験: 短答式が憲法・民法・刑法の3科目別に出題されるようになった平成27年から最新年度まで（それ以前は系列単位の出題のため対象外）。<br />
+          ・予備試験: 平成23年から最新年度まで。科目は憲法・行政法・民法・商法・民事訴訟法・刑法・刑事訴訟法・一般教養科目。
+        </p>
+      </details>
+
+      <details>
+        <summary>新しい年度はいつ使えるようになりますか？</summary>
+        <p>
+          毎週月曜の朝に法務省ウェブサイトを自動巡回しています。短答式問題（例年7〜8月頃）と正答及び配点（例年8月頃）が法務省ウェブに掲載されると、1週間以内に自動で追加され、「更新情報」欄でお知らせします。予備試験の新年度も同じ巡回で自動的に追加されます（「更新情報」欄でのお知らせは司法試験のみです）。
+        </p>
+      </details>
+
+      <h3 class="help-group">保存する</h3>
+
+      <details>
+        <summary>3つの保存ボタンの違いは？</summary>
+        <p>
+          「問題PDF」は選択中の年度・科目の問題、「正答・配点PDF」は同じ年度の正答及び配点、「一式 zip」はその2点をまとめて1つのzipにします。いずれも全ページの左上に年度・科目・種類の見出しを、下部に出典と加工した旨のフッター（問題・正答及び配点の原典PDFへのリンクとファイル名付き）を印字して保存します。問題PDFは、表紙など設問の無い先頭ページを除いて保存します。
+        </p>
+      </details>
+
+      <details>
+        <summary>予備試験はまとめPDFから科目を切り出します</summary>
+        <p>
+          予備試験の短答式は、複数科目をまとめたPDF（「憲法・行政法」など）で公表されます。問題は選んだ科目のページだけを自動で切り出して保存します（科目の区切りを特定できない場合はグループ全体を保存します）。正答及び配点は1ページの表に複数科目が載っているため、グループ単位でそのまま保存します。
+        </p>
+      </details>
+
+      <h3 class="help-group">うまくいかないとき</h3>
+
+      <details>
+        <summary>エラーが出ます／PDFを取得できません</summary>
+        <p>
+          多くは、法務省ウェブサイト側でページの構成やリンクが変わったか、一時的な通信エラーです。画面に出たメッセージを確認し、少し時間をおいて試し直してください。特定の年度・科目だけが必ず失敗する場合はツール側の不具合の可能性が高いので、年度・科目と表示されたメッセージを添えて
+          <a
+            href="https://github.com/Adatchan/barexam-scrapbox-web/issues"
+            target="_blank"
+            rel="noopener"
+            >GitHub の Issue</a
+          >
+          からお知らせください。
+        </p>
+      </details>
+
+      <h3 class="help-group">このページの位置づけ・データと権利</h3>
+
+      <details>
+        <summary>テキストには変換しないのですか？出題の趣旨はありますか？</summary>
+        <p>
+          短答式は選択式（マークシート）で、図表や選択肢の配置が多くテキスト化に適さないため、本ツールは原典PDFの保存に特化しています。また、短答式には出題の趣旨・採点実感はありません。論文式の試験問題・出題の趣旨・採点実感をテキスト化したい場合は
+          <a href="./index.html">しほしけコンバーター（論文式）</a>
+          をご利用ください。
+        </p>
+      </details>
+
+      <details>
+        <summary>データはどこから取得していますか？</summary>
+        <p>
+          短答式はPDFをそのまま保存するツールなので、押すたびに原典PDFを取得します。その際は法務省ウェブサイトへの負荷を最小限にするため、原則として中継サーバー（Cloudflare
+          Worker）に保管済みのPDFを使い、まだ保管されていないPDFだけを法務省から取得して、以後はその保管分を配信します。過去問PDFは公表後に内容が変わらないため、同じPDFを法務省へ繰り返し取りに行くことはありません。
+        </p>
+      </details>
+
+      <details>
+        <summary>取得したPDFはどこかに送信されますか？</summary>
+        <p>
+          PDFの加工（ページの切り出しや見出し・出典フッターの印字）・保存はすべてお使いのブラウザ内で行われ、保存したファイルが外部に送られることはありません。アカウント登録もアクセス解析もありません。ブラウザから法務省ウェブサイトへ直接アクセスできない制約（CORS）があるため、PDFの取得だけは上記の中継サーバーを通りますが、中継するのは法務省サイト配下のURLだけで、そこで扱うのは公表済みのPDFのみです。
+        </p>
+      </details>
+
+      <details>
+        <summary>著作権は大丈夫ですか？学内などで共有してもよいですか？</summary>
+        <p>
+          本ツールは原則
+          <a
+            href="https://github.com/Adatchan/barexam-scrapbox-web/blob/main/LICENSE"
+            target="_blank"
+            rel="noopener"
+            >MIT License</a
+          >
+          で公開しています。ソースコードは、著作権表示とライセンス文を残すことを条件に、自由に利用・改変・再配布できます。
+        </p>
+        <p>
+          ただし、短答式問題・正答及び配点そのものは法務省ウェブサイトの公表資料に由来するため、MIT License の対象外です。これらには「公共データ利用規約（PDL1.0）」が適用され、出典の記載と加工した旨の表示を条件に、複製・共有・加工が認められています。本ツールが保存するPDFには出典・加工表示のフッターが自動で付くので、そのまま保持したうえで学内などで共有してください。
+        </p>
+      </details>
+    </dialog>
+
+    <!-- 全文検索（事前に作った検索用索引だけを使い、原典PDFは取得しない）-->
+    <dialog id="search-dialog" aria-label="全文検索">
+      <div class="help-head">
+        <h2>全文検索（短答式）</h2>
+        <button id="search-close" class="btn-close" type="button" aria-label="閉じる">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" /></svg>
+        </button>
+      </div>
+      <p class="search-note">
+        選んだ科目について、全年度の短答式の問題文をキーワードで検索します。結果のカードを押すと、その年度・科目が画面の選択欄に入るので、そのままPDFを保存できます。検索は事前に取り出した問題文に対して行うため、まだ取り出していない年度（新年度の掲載直後など）は対象外です。正答及び配点は検索の対象外です。
+      </p>
+      <div class="search-controls">
+        <div class="chips" role="radiogroup" aria-label="試験">
+          <label class="chip"><input type="radio" name="search-exam" value="shihou" checked /><span>司法試験</span></label>
+          <label class="chip"><input type="radio" name="search-exam" value="yobi" /><span>予備試験</span></label>
         </div>
-        <div class="search-bar">
+        <div class="field">
+          <label for="search-subject">科目</label>
+          <select id="search-subject"></select>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <div class="field">
+          <label for="search-input">キーワード</label>
           <input
             id="search-input"
             type="search"
-            placeholder="キーワード（例: 表現の自由、即時取得、共謀共同正犯）"
+            placeholder="例: 表現の自由、即時取得、共謀共同正犯"
             autocomplete="off"
           />
-          <button id="search-run" class="btn-primary" type="button">
-            検索
-          </button>
         </div>
-        <div id="search-status" class="search-status" aria-live="polite">
-          キーワードを入力して「検索」を押してください。
-        </div>
-        <div id="search-results" class="search-results"></div>
-      </dialog>
+        <button id="search-run" class="btn-primary" type="button">
+          検索
+        </button>
+      </div>
 
-      <section class="form form-grid form-grid-3" aria-label="資料の選択">
-        <div class="field f-exam">
-          <label>試験</label>
-          <div class="seg" role="radiogroup" aria-label="試験">
-            <label class="seg-item">
-              <input type="radio" name="exam" value="shihou" checked />
-              <span>司法試験</span>
-            </label>
-            <label class="seg-item">
-              <input type="radio" name="exam" value="yobi" />
-              <span>予備試験</span>
-            </label>
-          </div>
-        </div>
-
-        <div class="field">
-          <label for="year">年度</label>
-          <select id="year"></select>
-        </div>
-
-        <div class="field">
-          <label for="subject">科目</label>
-          <select id="subject"></select>
-        </div>
-      </section>
-
-      <!-- ファイルで保存（変換不要）。押したボタンの中に進捗を表示する -->
-      <section class="savebar" aria-label="ファイルで保存">
-        <span class="savebar-label">ファイルで保存</span>
-        <div class="savebar-btns">
-          <button id="q-save" class="btn-save primary" type="button"
-            title="選択中の年度・科目の問題PDFを、見出しと出典フッターを付けて保存します">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg><span class="btn-save-label">問題PDF</span>
-          </button>
-          <button id="a-save" class="btn-save" type="button"
-            title="同じ年度の正答及び配点のPDFを、見出しと出典フッターを付けて保存します">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg><span class="btn-save-label">正答・配点PDF</span>
-          </button>
-          <button id="zip-save" class="btn-save" type="button"
-            title="問題と正答及び配点の2点を1つのzipにまとめて保存します">
-            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14" /></svg><span class="btn-save-label">一式 zip</span><span class="pill">2点</span>
-          </button>
-        </div>
-        <span class="savebar-note">押すだけで原典PDFを取得して保存</span>
-      </section>
-
-      <!-- 処理の注意・エラーを1行で表示する（空なら非表示）。
-           下部のインラインスクリプトも内部エラーをここに書く -->
-      <div id="status" class="status status-line" role="status" aria-live="polite"></div>
-
-      <!-- 選択中の内容で保存されるファイルの案内 -->
-      <section class="result" aria-label="保存されるファイル">
-        <div class="result-head">
-          <div class="result-title-wrap">
-            <span id="result-title" class="result-title"></span>
-          </div>
-        </div>
-        <ul id="save-info" class="save-info"></ul>
-      </section>
-
-      <footer class="foot">
-        <p class="disclaimer">
-          本サービスは法務省非公式の個人開発ツールです。保存されるPDFは
-          <a
-            href="https://www.moj.go.jp/jinji/shihoushiken/shihoushiken_index.html"
-            target="_blank"
-            rel="noopener"
-            >法務省ウェブサイト</a
-          >掲載のコンテンツに出典・加工表示を付して複製したものです。学習の際は原典をご確認ください。
-        </p>
-        <p class="foot-links">
-          <a
-            class="repo-link"
-            href="https://github.com/Adatchan/barexam-scrapbox-web"
-            target="_blank"
-            rel="noopener"
-          >
-            <svg
-              class="gh-icon"
-              viewBox="0 0 16 16"
-              width="14"
-              height="14"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path
-                fill="currentColor"
-                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
-              />
-            </svg>
-            GitHub リポジトリ（ソースコード・MIT License）
-          </a>
-        </p>
-      </footer>
-    </main>
+      <div id="search-status" class="search-status" aria-live="polite">
+        キーワードを入力して「検索」を押してください。
+      </div>
+      <div id="search-results" class="search-results"></div>
+    </dialog>
 
     <!-- 部品モジュール（*.js）を内容ハッシュ付きのURLで読み込ませる対応表。
          入口（app.js / tantou.js）から import される部品にも版番号を付け、
          ブラウザに古い部品が残って新しい入口と食い違うのを防ぐ。
          中身は scripts/bump-version.mjs が自動生成する（手で編集しない） -->
-    <script type="importmap">{"imports":{"./app.js":"./app.js?v=a776501fbd","./colorselect.js":"./colorselect.js?v=e3f58e9925","./convert.js":"./convert.js?v=4713d0b470","./data.js":"./data.js?v=073ad69957","./effects.js":"./effects.js?v=adabae4e0a","./format.js":"./format.js?v=2303576d5e","./moj.js":"./moj.js?v=9738bc7847","./news.js":"./news.js?v=d6ae3bd411","./parser.js":"./parser.js?v=df499db152","./pdfout.js":"./pdfout.js?v=32646018dc","./pdfsplit.js":"./pdfsplit.js?v=9927d44153","./rules.js":"./rules.js?v=90f72bb194","./search.js":"./search.js?v=bc95d05881","./tantou-moj.js":"./tantou-moj.js?v=7d4d3c5fd0","./tantou-text.js":"./tantou-text.js?v=dc397a70cb","./tantou.js":"./tantou.js?v=752e459179","./ui.js":"./ui.js?v=c0b1a9bafc","./years.js":"./years.js?v=3c463d19d4","./yobi-convert.js":"./yobi-convert.js?v=9a978ecc79","./yobi-moj.js":"./yobi-moj.js?v=8080981148","./yobi-years.js":"./yobi-years.js?v=a63917295e"}}</script>
+    <script type="importmap">{"imports":{"./app.js":"./app.js?v=b2e581fbc7","./colorselect.js":"./colorselect.js?v=b37b6464dd","./convert.js":"./convert.js?v=4713d0b470","./data.js":"./data.js?v=073ad69957","./effects.js":"./effects.js?v=7c7e0a967e","./format.js":"./format.js?v=2303576d5e","./moj.js":"./moj.js?v=9738bc7847","./news.js":"./news.js?v=d6ae3bd411","./parser.js":"./parser.js?v=df499db152","./pdfout.js":"./pdfout.js?v=32646018dc","./pdfsplit.js":"./pdfsplit.js?v=9927d44153","./rules.js":"./rules.js?v=90f72bb194","./search.js":"./search.js?v=bc95d05881","./tantou-moj.js":"./tantou-moj.js?v=7d4d3c5fd0","./tantou-text.js":"./tantou-text.js?v=dc397a70cb","./tantou.js":"./tantou.js?v=2efcf8f7d5","./ui.js":"./ui.js?v=14c10092f2","./years.js":"./years.js?v=3c463d19d4","./yobi-convert.js":"./yobi-convert.js?v=9a978ecc79","./yobi-moj.js":"./yobi-moj.js?v=8080981148","./yobi-years.js":"./yobi-years.js?v=a63917295e"}}</script>
 
     <!-- モジュール初期化失敗や想定外のエラーを状態表示欄（#status）に表示する（調査支援） -->
     <script>
@@ -438,6 +441,6 @@
       })();
     </script>
 
-    <script type="module" src="./tantou.js?v=752e459179"></script>
+    <script type="module" src="./tantou.js?v=2efcf8f7d5"></script>
   </body>
 </html>

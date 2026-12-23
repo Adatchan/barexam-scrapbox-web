@@ -6,7 +6,7 @@
 // の .fx-* と @keyframes を参照。オーバーレイは pointer-events:none で操作を
 // 妨げない（短時間で自動消滅）。app.js / tantou.js から呼び出す。
 // =============================================================================
-const ACCENT = "#1f5bd6";
+const ACCENT = "#1565c0";
 let _ovTimer = 0;
 let _toastTimer = 0;
 
@@ -109,11 +109,9 @@ export function showToast(text) {
 
   const el = document.createElement("div");
   el.className = "fx-toast";
-  const dot = document.createElement("span");
-  dot.className = "fx-toast-dot";
   const sp = document.createElement("span");
   sp.textContent = text;
-  el.append(dot, sp);
+  el.append(sp);
   document.body.appendChild(el);
   _toastTimer = setTimeout(() => el.remove(), 2000);
 }

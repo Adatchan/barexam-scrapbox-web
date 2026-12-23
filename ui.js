@@ -3,6 +3,8 @@
 //
 //   状態表示   #status に注意・エラーだけを1行で出す（ログ欄は無い）
 //   ボタン進捗 押したボタンの中に進捗バーと % を出し、他の実行ボタンを止める
+//   選択欄     狭い画面で選択欄をたたむ・開く
+//   保存シート 狭い画面で「ファイルで保存」を下から出す
 //   更新情報   最新1件を1行で出し、残りは「すべて見る」で開く
 //   保存       Blob をファイルとしてダウンロードさせる
 //   ダイアログ ヘルプ・全文検索の開閉（アニメーション付き）
@@ -66,8 +68,66 @@ export function startBusy(id, busyLabel) {
       btn.style.removeProperty("--p");
       label.textContent = original;
       setBusy(false);
+      closeSaveSheet?.();
     },
   };
+}
+
+// ─── 選択欄の開閉（狭い画面だけ。広い画面では CSS が常に表示する）────────
+export function setupFilterToggle() {
+  const btn = $("filter-toggle");
+  btn.addEventListener("click", () => {
+    const open = btn.getAttribute("aria-expanded") !== "true";
+    btn.setAttribute("aria-expanded", String(open));
+    $("filter-action").textContent = open ? "閉じる" : "変更";
+  });
+}
+
+// ─── 保存シート（狭い画面だけ）─────────────────────────────────────────
+// 広い画面では左のカードに常に出ている「ファイルで保存」（#savebar）を、狭い
+// 画面では #fab で開くボトムシートとして使う。進捗はボタンの中に出るので、
+// 処理が終わる（startBusy の done）まで開いたままにする。
+let closeSaveSheet = null;
+
+export function setupSaveSheet() {
+  const sheet = $("savebar");
+  const fab = $("fab");
+  const buttons = [...sheet.querySelectorAll("button")];
+  const isOpen = () => sheet.classList.contains("open");
+  const setOpen = (open) => {
+    sheet.classList.toggle("open", open);
+    $("sheet-scrim").classList.toggle("open", open);
+    document.body.classList.toggle("sheet-open", open);
+    fab.setAttribute("aria-expanded", String(open));
+    if (open) {
+      sheet.setAttribute("role", "dialog");
+      sheet.setAttribute("aria-modal", "true");
+      sheet.tabIndex = -1;
+      sheet.focus({ preventScroll: true });
+    } else {
+      sheet.removeAttribute("role");
+      sheet.removeAttribute("aria-modal");
+      sheet.removeAttribute("tabindex");
+      fab.focus({ preventScroll: true });
+    }
+  };
+  closeSaveSheet = () => isOpen() && setOpen(false);
+  fab.addEventListener("click", () => setOpen(true));
+  $("sheet-scrim").addEventListener("click", closeSaveSheet);
+  // 画面を広げたら（端末の回転など）シートの状態を残さない
+  matchMedia("(min-width: 840px)").addEventListener("change", closeSaveSheet);
+  // 処理中はボタンが無効になりフォーカスが外れるので、document で受ける
+  document.addEventListener("keydown", (e) => {
+    if (!isOpen()) return;
+    if (e.key === "Escape") closeSaveSheet();
+    if (e.key !== "Tab") return;
+    // Tab で背面に出ないよう、シートの中で一周させる
+    const usable = buttons.filter((b) => !b.disabled);
+    const at = usable.indexOf(document.activeElement);
+    const next = e.shiftKey ? at - 1 : at + 1;
+    e.preventDefault();
+    if (usable.length) usable.at(next % usable.length).focus();
+  });
 }
 
 // ─── 更新情報 ─────────────────────────────────────────────────────────────
