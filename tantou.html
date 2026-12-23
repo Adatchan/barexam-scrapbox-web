@@ -14,13 +14,11 @@
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self';
-        script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-vy54MRv+5U4angFvbFVy8myrLDtuMQva8nMzn4UECYA=' 'sha256-IjyLB7DGZM0OlwDxRmIXziTd64H5knNigNmJb28kNRQ=' 'sha256-N4IOzcvY9TOGEBLjZBie5RI/12knCPNVjXKRgmpASI0=' 'sha256-8SE+eERaHoK0uCnZfks3lNt56j/PS333DN2dLCR6HkM=';
+        script-src 'self' https://cdn.jsdelivr.net 'sha256-vy54MRv+5U4angFvbFVy8myrLDtuMQva8nMzn4UECYA=' 'sha256-IjyLB7DGZM0OlwDxRmIXziTd64H5knNigNmJb28kNRQ=' 'sha256-E0kZSm8XKsJEmuXEH8nW1UDmO6mLoD1xq9DS4vp0u3w=' 'sha256-8SE+eERaHoK0uCnZfks3lNt56j/PS333DN2dLCR6HkM=';
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
-        connect-src 'self' https://shihoshiken-proxy.y-adachi.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net;
-        worker-src 'self' blob:;
-        child-src 'self' blob:;
+        connect-src 'self' https://shihoshiken-proxy.y-adachi.com;
         object-src 'none';
         base-uri 'none';
         form-action 'none'"
@@ -72,7 +70,7 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./style.css?v=f56493c59a" />
+    <link rel="stylesheet" href="./style.css?v=1e3b15304e" />
   </head>
   <body>
     <header class="appbar">
@@ -291,7 +289,7 @@
       <details>
         <summary>新しい年度はいつ使えるようになりますか？</summary>
         <p>
-          毎週月曜の朝に法務省ウェブサイトを自動巡回しています。短答式問題（例年7〜8月頃）と正答及び配点（例年8月頃）が法務省ウェブに掲載されると、1週間以内に自動で追加され、「更新情報」欄でお知らせします。予備試験の新年度も同じ巡回で自動的に追加されます（「更新情報」欄でのお知らせは司法試験のみです）。
+          毎朝法務省ウェブサイトを自動巡回しています。短答式問題（例年7〜8月頃）と正答及び配点（例年8月頃）が法務省ウェブに掲載されると、1日ほどで自動で追加され、「更新情報」欄でお知らせします。予備試験の新年度も同じ巡回で自動的に追加されます（「更新情報」欄でのお知らせは司法試験のみです）。
         </p>
       </details>
 
@@ -307,7 +305,7 @@
       <details>
         <summary>予備試験はまとめPDFから科目を切り出します</summary>
         <p>
-          予備試験の短答式は、複数科目をまとめたPDF（「憲法・行政法」など）で公表されます。問題は選んだ科目のページだけを自動で切り出して保存します（科目の区切りを特定できない場合はグループ全体を保存します）。正答及び配点は1ページの表に複数科目が載っているため、グループ単位でそのまま保存します。
+          予備試験の短答式は、複数科目をまとめたPDF（「憲法・行政法」など）で公表されます。問題は選んだ科目のページだけを自動で切り出して保存します（掲載された直後で、ページ範囲のデータがまだ無い間は、まとめPDFの全ページを保存します）。正答及び配点は1ページの表に複数科目が載っているため、グループ単位でそのまま保存します。
         </p>
       </details>
 
@@ -418,7 +416,7 @@
          入口（app.js / tantou.js）から import される部品にも版番号を付け、
          ブラウザに古い部品が残って新しい入口と食い違うのを防ぐ。
          中身は scripts/bump-version.mjs が自動生成する（手で編集しない） -->
-    <script type="importmap">{"imports":{"./app.js":"./app.js?v=5e3553b453","./colorselect.js":"./colorselect.js?v=ce8ae9ffca","./convert.js":"./convert.js?v=4713d0b470","./data.js":"./data.js?v=073ad69957","./effects.js":"./effects.js?v=7c7e0a967e","./format.js":"./format.js?v=2303576d5e","./moj.js":"./moj.js?v=9738bc7847","./news.js":"./news.js?v=d6ae3bd411","./parser.js":"./parser.js?v=df499db152","./pdfout.js":"./pdfout.js?v=32646018dc","./pdfsplit.js":"./pdfsplit.js?v=9927d44153","./rules.js":"./rules.js?v=90f72bb194","./search.js":"./search.js?v=bc95d05881","./tantou-moj.js":"./tantou-moj.js?v=7d4d3c5fd0","./tantou-text.js":"./tantou-text.js?v=dc397a70cb","./tantou.js":"./tantou.js?v=10ca7142b3","./ui.js":"./ui.js?v=632ea7ccb1","./years.js":"./years.js?v=3c463d19d4","./yobi-convert.js":"./yobi-convert.js?v=9a978ecc79","./yobi-moj.js":"./yobi-moj.js?v=8080981148","./yobi-years.js":"./yobi-years.js?v=a63917295e"}}</script>
+    <script type="importmap">{"imports":{"./app.js":"./app.js?v=51e9795a58","./colorselect.js":"./colorselect.js?v=ce8ae9ffca","./convert.js":"./convert.js?v=e33eef164f","./data.js":"./data.js?v=073ad69957","./effects.js":"./effects.js?v=7c7e0a967e","./format.js":"./format.js?v=2303576d5e","./moj.js":"./moj.js?v=cd8c8d308b","./news.js":"./news.js?v=50acd2dbc8","./pdfout.js":"./pdfout.js?v=9bc33eb3d5","./rules.js":"./rules.js?v=98d40d023b","./search.js":"./search.js?v=afac56fa85","./tantou-moj.js":"./tantou-moj.js?v=7d4d3c5fd0","./tantou.js":"./tantou.js?v=cf27fac188","./ui.js":"./ui.js?v=632ea7ccb1","./years.js":"./years.js?v=3c463d19d4","./yobi-moj.js":"./yobi-moj.js?v=4f85fb9673","./yobi-years.js":"./yobi-years.js?v=a63917295e"}}</script>
 
     <!-- モジュール初期化失敗や想定外のエラーを状態表示欄（#status）に表示する（調査支援） -->
     <script>
@@ -441,6 +439,6 @@
       })();
     </script>
 
-    <script type="module" src="./tantou.js?v=10ca7142b3"></script>
+    <script type="module" src="./tantou.js?v=cf27fac188"></script>
   </body>
 </html>

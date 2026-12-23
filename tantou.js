@@ -4,7 +4,7 @@
 // 司法試験「短答式」の問題（憲法・民法・刑法）と正答及び配点を、年度別・
 // 科目別に法務省ウェブの原典PDFから取得して保存する。論文式コンバーター
 // （app.js）と取得基盤・PDF出力を共有する:
-//   years.js   年度→法務省ページURL対応表（週次クロールが自動更新）
+//   years.js   年度→法務省ページURL対応表（日次クロールが自動更新）
 //   data.js    yearKeyToLabel（年度キー→表示ラベル）
 //   moj.js     法務省ウェブからの取得（Cloudflare Worker 中継）
 //   pdfout.js  原典PDFへの出典スタンプ印字・zip
@@ -18,6 +18,7 @@ import { YOBI_YEAR_URL_MAP, YOBI_RESULTS_URL_MAP } from "./yobi-years.js";
 import { yearKeyToLabel, subjectSystem, SYSTEM_BG } from "./data.js";
 import { TANTOU_NEWS } from "./news.js";
 import { fetchPdf } from "./moj.js";
+import { loadTantouQuestion } from "./convert.js";
 import { celebrate, alarmError, showToast } from "./effects.js";
 import { tantouSubjects } from "./tantou-moj.js";
 import {
@@ -31,14 +32,8 @@ import {
 import {
   YOBI_TANTOU_SUBJECTS,
   YOBI_TANTOU_DEF,
-  YOBI_ALL_HEADERS,
   yobiSubjectCandidates,
 } from "./yobi-moj.js";
-import {
-  firstContentPage,
-  findSubjectPageRange,
-  warmupPdfjs,
-} from "./pdfsplit.js";
 import { buildStampedPdf, loadFflate } from "./pdfout.js";
 import { enhanceSelect } from "./colorselect.js";
 import {
@@ -157,7 +152,7 @@ function updateSaveInfo() {
   const def = yobi ? YOBI_TANTOU_DEF[subject] : null;
   const question =
     def && def.qHeaders
-      ? `「${def.group}」のまとめPDFから、${subject}のページだけを切り出して保存します（区切りを特定できないときはグループ全体）。`
+      ? `「${def.group}」のまとめPDFから、${subject}のページだけを切り出して保存します。`
       : "表紙など設問の無い先頭ページを除いて保存します。";
   const answer =
     def && def.group !== subject
@@ -179,47 +174,35 @@ function currentYearLabel() {
 }
 
 // 1種類（問題 or 正答）の原典PDFを取得し、左上の見出しスタンプと出典
-// フッターを印字したバイト列と基本ファイル名を返す。問題は先頭の表紙
-// （情報量のない「短答式試験問題集［科目］」のページ）を除く。
+// フッターを印字したバイト列と基本ファイル名を返す。
+//
+// 問題は、取り込み済みのページ範囲（converted/tantou/）で該当ページだけに絞る。
+// 予備の分割科目はグループPDFから当該科目だけ、それ以外（司法、予備の一般教養）
+// は表紙などを除いた本文のみ。まだ取り込まれていない資料は全ページを保存する。
+// 正答及び配点は表紙が無いので常に全体。
 async function buildOnePdf(yearKey, subject, docType, sourceUrls) {
   const yearLabel = yearKeyToLabel(yearKey);
-  const pdfUrl =
-    docType === "問題"
-      ? await findQuestionPdfUrl(yearKey, subject)
-      : await findAnswerPdfUrl(yearKey, subject);
+  let pdfUrl;
+  let pageRange = null;
+  if (docType === "問題") {
+    const entry = await loadTantouQuestion({ yobi: isYobi(), yearKey, subject });
+    if (entry) {
+      ({ pdfUrl, pageRange } = entry);
+    } else {
+      pdfUrl = await findQuestionPdfUrl(yearKey, subject);
+      addNote(
+        "ページ範囲のデータがまだ無いため、問題は元のPDFの全ページを保存します。",
+      );
+    }
+  } else {
+    pdfUrl = await findAnswerPdfUrl(yearKey, subject);
+  }
   const pdfBytes = await fetchPdf(pdfUrl);
   const baseName = `${yearLabel}${examLabel()}短答式${subject}${docType}`;
   // 左上ラベルの種類表記は「問題」か「正答」に短縮する
   const typeShort = docType === "問題" ? "問題" : "正答";
   const topLabel = `${yearLabel}　${isYobi() ? "予備　" : ""}${subject}　${typeShort}`;
-  // 問題のページ範囲を決める。予備の分割科目はグループPDFから当該科目だけを
-  // 切り出す。それ以外（司法、予備の一般教養）は表紙・白紙・章扉を除いた本文
-  // （最初の設問のページ以降）のみ。正答及び配点は表紙が無いので全体。
-  let pageRange = null;
-  let split = false;
-  if (docType === "問題") {
-    const def = isYobi() ? YOBI_TANTOU_DEF[subject] : null;
-    if (def && def.qHeaders) {
-      pageRange = await findSubjectPageRange(
-        pdfBytes.slice(0),
-        def.qHeaders,
-        YOBI_ALL_HEADERS,
-        pdfUrl,
-      );
-      if (pageRange) {
-        split = true;
-      } else {
-        // 切り出せない（画像PDF等）→ グループ全体（表紙等を除く）にフォールバック
-        const start = await firstContentPage(pdfBytes.slice(0), pdfUrl);
-        pageRange = [start, Number.MAX_SAFE_INTEGER];
-        addNote(`「${subject}」の区分を特定できず、グループ全体を保存しました。`);
-      }
-    } else {
-      const start = await firstContentPage(pdfBytes.slice(0));
-      pageRange = [start, Number.MAX_SAFE_INTEGER];
-    }
-  }
-  const { bytes, total, savedPages } = await buildStampedPdf(
+  const { bytes } = await buildStampedPdf(
     pdfBytes,
     pageRange,
     baseName,
@@ -227,7 +210,7 @@ async function buildOnePdf(yearKey, subject, docType, sourceUrls) {
     DOC_TYPES,
     topLabel,
   );
-  return { bytes, baseName, total, savedPages, split, pdfUrl };
+  return { bytes, baseName };
 }
 
 // ─── 保存処理（問題 / 正答 単体） ─────────────────────────────────────────
@@ -444,7 +427,6 @@ window.addEventListener("DOMContentLoaded", () => {
   // 全プルダウンを同じカスタムドロップダウンに揃える。科目だけ系統色を付ける。
   enhanceSelect($("year"));
   enhanceSelect($("subject"), (v) => SYSTEM_BG[subjectSystem(v)]);
-  warmupPdfjs(); // PDF.js をアイドル時に先読みし初回クリックの待ちを隠す
   initNewsBar(TANTOU_NEWS);
   // 試験種別の切替で年度・科目リストを作り直し、案内・状態表示を更新する
   for (const r of document.querySelectorAll('input[name="exam"]')) {

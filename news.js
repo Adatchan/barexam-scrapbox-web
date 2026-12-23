@@ -6,7 +6,7 @@
 //   - NEWS        … 論文式（index.html）
 //   - TANTOU_NEWS … 短答式（tantou.html）
 // CRAWL_STATE / TANTOU_CRAWL_STATE: 年度ごとの掲載を確認済みかの記録
-//   （未確認の項目だけを週次クロールで再チェックする）
+//   （未確認の項目だけを日次クロールで再チェックする）
 //   - CRAWL_STATE        … 論文式の 出題の趣旨(shushi)・採点実感(saiten)
 //   - TANTOU_CRAWL_STATE … 短答式の 問題(mondai)・正答及び配点(seikai)
 // =============================================================================

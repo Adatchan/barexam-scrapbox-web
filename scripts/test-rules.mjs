@@ -77,7 +77,7 @@ ok(
 );
 
 const { parseShushiSection, parseShushiSectionSelect, mergeOverlaidPunctuation } =
-  await import("../parser.js");
+  await import("./lib/parser.js");
 
 // ─── 構造マーカー行の判定 ───────────────────────────────────────────────
 const { STRUCTURE_MARKER_RE } = await import("../rules.js");
@@ -166,7 +166,7 @@ ok(
 );
 
 // ─── 階層見出しだけの行の判定（座標で見る）─────────────────────────────
-const { isHeadingOnlyLine, textRightEdge } = await import("../parser.js");
+const { isHeadingOnlyLine, textRightEdge } = await import("./lib/parser.js");
 {
   const L = (text, x1) => ({ text, x0: 81, x1, height: 15.5 });
   // 本文は x1=524 まで埋まるページ
@@ -193,7 +193,7 @@ const { isHeadingOnlyLine, textRightEdge } = await import("../parser.js");
 }
 
 // ─── 次の行へ続く配点の注記 ─────────────────────────────────────────────
-const { bracketDepth, closeIndex } = await import("../parser.js");
+const { bracketDepth, closeIndex } = await import("./lib/parser.js");
 {
   const head =
     "〔第２問〕（配点：１００〔〔設問１〕，〔設問２〕（１），〔設問２〕（２），〔設問３〕の配点の割合は，";

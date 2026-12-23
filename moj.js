@@ -17,40 +17,17 @@ export const WORKER_URL =
 
 const FETCH_TIMEOUT_MS = 30000;
 
-// バイト数を読みやすい KB 表記にする（例: 2,013,817 バイト → "1,967 KB"）。
-// ログ表示の共通ヘルパ（convert.js / app.js / tantou.js から利用）。
-export function formatKB(bytes) {
-  return `${Math.round(bytes / 1024).toLocaleString()} KB`;
-}
-
 function resolveUrl(href, baseUrl) {
   if (/^https?:/.test(href)) return href;
   return new URL(href, baseUrl).toString();
 }
 
-// 取得元 → 表示ラベル。3階層を区別する:
-//   MEMORY        … このタブで取得済み（再取得せずメモリから・ネットワーク無し）
-//   R2HIT         … Cloudflare R2 から配信（PDF永続キャッシュ・法務省へは行かない）
-//   HIT/REVALIDATED … Cloudflare エッジから配信（法務省へは行かない）
-//   それ以外(MISS/EXPIRED/UPDATING…) … Cloudflare が法務省 origin へ取りに行く
-// X-MOJ-Cache が読めない（旧Worker・未公開）場合は null。
-export function cacheSourceLabel(status) {
-  if (!status) return null;
-  if (/^MEMORY$/i.test(status)) return "💾 メモリ（取得済み）";
-  if (/^R2HIT$/i.test(status)) return "📦 Cloudflare R2（保存済み）";
-  return /^(HIT|REVALIDATED)$/i.test(status)
-    ? "⚡ Cloudflareキャッシュ"
-    : "🌐 法務省サイト";
-}
-
-async function fetchViaProxy(url, type = "text", onMeta) {
+async function fetchViaProxy(url, type = "text") {
   const proxyUrl = `${WORKER_URL}/?url=${encodeURIComponent(url)}`;
   let res;
   try {
     res = await fetch(proxyUrl, {
       signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      // ブラウザHTTPキャッシュを迂回し、毎回エッジの HIT/MISS を観察できるように
-      // する（取得元ログを正確にするため。ブラウザ側の再キャッシュは行わない）
       cache: "no-store",
     });
   } catch (e) {
@@ -63,7 +40,6 @@ async function fetchViaProxy(url, type = "text", onMeta) {
   if (!res.ok) {
     throw new Error(`取得失敗 HTTP ${res.status}: ${url}`);
   }
-  if (onMeta) onMeta({ cache: res.headers.get("X-MOJ-Cache") });
   if (type === "arraybuffer") return await res.arrayBuffer();
   return await res.text();
 }
@@ -111,24 +87,21 @@ function pdfCachePut(url, u8) {
   }
 }
 
-// onMeta({ cache }) で取得元（MEMORY / X-MOJ-Cache）を受け取れる（ログ表示用・
-// 任意）。同一URLは取得済みならメモリから返し、ネットワークへ行かない。
-export async function fetchPdf(url, onMeta) {
+// 同一URLは取得済みならメモリから返し、ネットワークへ行かない。
+export async function fetchPdf(url) {
   const cached = pdfCache.get(url);
   if (cached) {
     pdfCachePut(url, cached); // LRU 更新
-    if (onMeta) onMeta({ cache: "MEMORY" });
     return cached.slice().buffer; // 呼び出し側が detach するので毎回コピー
   }
   let inflight = pdfInflight.get(url);
   if (inflight) {
-    // 取得中に相乗り（重複ダウンロードを避ける）。取得元はメモリ扱いにする。
+    // 取得中に相乗り（重複ダウンロードを避ける）
     const u8 = await inflight;
-    if (onMeta) onMeta({ cache: "MEMORY" });
     return u8.slice().buffer;
   }
   inflight = (async () => {
-    const buf = await fetchViaProxy(url, "arraybuffer", onMeta);
+    const buf = await fetchViaProxy(url, "arraybuffer");
     const u8 = new Uint8Array(buf);
     pdfCachePut(url, u8);
     return u8;

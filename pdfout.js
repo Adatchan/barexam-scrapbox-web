@@ -149,7 +149,7 @@ export async function buildStampedPdf(
   let rangeLabel = `全${total}ページ`;
   if (pageRange) {
     const start = Math.max(1, pageRange[0]);
-    const end = Math.min(total, pageRange[1]);
+    const end = Math.min(total, pageRange[1] ?? total);
     if (start <= end) {
       const indices = [];
       for (let p = start; p <= end; p++) indices.push(p - 1);
