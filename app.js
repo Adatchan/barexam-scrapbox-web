@@ -4,14 +4,15 @@
 // 画面の初期化とイベントハンドラのみを持つ。実処理は各モジュールに分離:
 //   rules.js   テキスト構造の共有ルール（正規表現・判定）
 //   data.js    科目定義などのデータテーブル
-//   years.js   年度→法務省ページURL対応表（週次クロールが自動更新）
-//   news.js    更新情報（週次クロールが自動追記）
+//   years.js   年度→法務省ページURL対応表（日次クロールが自動更新）
+//   news.js    更新情報（日次クロールが自動追記）
 //   moj.js     法務省ウェブからの取得（Cloudflare Worker 中継）
-//   parser.js  PDF解析（PDF.js）と段落構造の復元
 //   format.js  テキスト整形（ノーマル / Scrapbox 記法）
-//   convert.js 変換ディスパッチと処理結果キャッシュ
+//   convert.js 取り込み済みデータ（converted/）の読み出しと整形
 //   pdfout.js  原典PDFの抜き出し・スタンプ印字・zip
-//   search.js  事前変換データの全文検索
+//   search.js  取り込み済みデータの全文検索
+// PDFの解析は日次の自動取り込み（scripts/precompute.mjs）が済ませており、
+// ブラウザでは行わない。
 // =============================================================================
 import { YEAR_URL_MAP, RESULTS_URL_MAP } from "./years.js";
 import { YOBI_YEAR_URL_MAP, YOBI_RESULTS_URL_MAP } from "./yobi-years.js";
@@ -23,22 +24,13 @@ import {
   subjectSystem,
   SYSTEM_BG,
 } from "./data.js";
-import { runConversion, convertText, resolveSourceUrls } from "./convert.js";
-import { convertYobiText } from "./yobi-convert.js";
+import { loadSubject, loadText } from "./convert.js";
 import { fetchPdf } from "./moj.js";
 import {
   YOBI_RONBUN_SUBJECTS,
   YOBI_RONBUN_DEF,
-  YOBI_ALL_HEADERS,
-  yobiSubjectCandidates,
-  findYobiRonbunPdfUrl,
-  findYobiShushiPdfUrl,
+  isYobiRonbunHeld,
 } from "./yobi-moj.js";
-import {
-  firstContentPage,
-  findSubjectPageRange,
-  warmupPdfjs,
-} from "./pdfsplit.js";
 import { buildStampedPdf, loadFflate } from "./pdfout.js";
 import { enhanceSelect } from "./colorselect.js";
 import { celebrate, alarmError, showToast } from "./effects.js";
@@ -306,14 +298,14 @@ async function onSearch() {
       status.textContent =
         `「${query}」は ${group.label} の${searchedYears}年度分から見つかりませんでした。` +
         (missingYears.length
-          ? `（変換データが無い${missingYears.length}年度は対象外）`
+          ? `（データが無い${missingYears.length}年度は対象外）`
           : "");
       return;
     }
     status.textContent =
       `「${query}」: ${hits.length}件（${searchedYears}年度分を検索）` +
       (missingYears.length
-        ? `。変換データが無い${missingYears.length}年度は対象外です。`
+        ? `。データが無い${missingYears.length}年度は対象外です。`
         : "");
     for (const hit of hits) {
       results.appendChild(
@@ -350,19 +342,14 @@ function applySearchHit(hit, yobi) {
   showToast(`${hit.yearLabel} ${hit.subject} ${hit.docType} を選びました`);
 }
 
-// ─── 実行ボタン・変換コンテキスト ─────────────────────────────────────────
+// ─── 実行ボタン ───────────────────────────────────────────────────────────
 // 状態表示（#status）とボタン内の進捗は ui.js が担う。処理中は次のボタンを
 // すべて無効化する。
-setActionButtons(["save-pdf", "save-zip", "save-llm", "run"]);
-
-const ctxOf = (setProgress) => ({ log: () => {}, setProgress });
-// 複数種類を並列に処理するときは、個々の進捗を出さない（完了件数で集約する）
-const QUIET_CTX = ctxOf(() => {});
+setActionButtons(["save-pdf", "save-zip", "save-llm"]);
 
 // ─── テキストの表示 ───────────────────────────────────────────────────────
-// 年度・科目・種類・出力形式を選んだ時点で、事前変換データ（または処理済み
-// キャッシュ）からテキストを表示する。原典PDFの取得・解析は自動では行わず、
-// 変換データが無いときだけ「原典PDFから変換する」ボタンを出す。
+// 年度・科目・種類・出力形式を選んだ時点で、取り込み済みデータから表示する。
+// データが無いときは理由と、法務省の掲載ページへのリンクを示す。
 let lastResult = "";
 // 表示中テキストの .txt 保存ファイル名（司法・予備で命名が異なるため保持）。
 let lastTxtName = "";
@@ -387,22 +374,38 @@ function currentSelection() {
   };
 }
 
-// 法務省が公表していない・まだ公表していない組合せは、ボタンを出さずに理由を示す
-function unavailableReason({ yobi, yearKey, subject, docType }) {
-  if (yobi) {
-    if (docType === "出題の趣旨" && !YOBI_RONBUN_DEF[subject]?.sHeaders)
-      return {
-        title: `${subject}の出題の趣旨は公表されていません`,
-        text: "法務省はこの科目の出題の趣旨を公表していません。試験問題は表示・保存できます。",
-      };
-    return null;
-  }
-  if (docType !== "試験問題" && !(yearKey in RESULTS_URL_MAP))
+// 選択中の種類が掲載される法務省のページ（試験問題は試験問題ページ、趣旨・
+// 実感は結果ページ）。
+function mojPageUrl({ yobi, yearKey, docType }) {
+  const years = yobi ? YOBI_YEAR_URL_MAP : YEAR_URL_MAP;
+  const results = yobi ? YOBI_RESULTS_URL_MAP : RESULTS_URL_MAP;
+  return (docType === "試験問題" ? years : results)[yearKey] || "";
+}
+
+// データが無い組合せの理由。法務省が公表しないもの・実施されていないものは
+// それと分かるように示し、それ以外は「未公表か取り込み待ち」と案内する。
+function missingReason(sel) {
+  const { yobi, yearKey, subject, docType } = sel;
+  const yearLabel = yearKeyToLabel(yearKey);
+  if (yobi && !isYobiRonbunHeld(yearKey, subject))
     return {
-      title: `${yearKeyToLabel(yearKey)}の${docType}はまだ公表されていません`,
-      text: "出題の趣旨・採点実感は例年9〜11月頃に公表されます。法務省ウェブに掲載されると、1週間以内に自動で追加されます。",
+      title: `${yearLabel}の予備試験では${subject}は出題されていません`,
+      text: "予備試験の論文式は、令和4年に一般教養科目が廃止され、代わりに選択科目が始まりました。",
     };
-  return null;
+  if (yobi && docType === "出題の趣旨" && !YOBI_RONBUN_DEF[subject]?.sHeaders)
+    return {
+      title: `${subject}の出題の趣旨は公表されていません`,
+      text: "法務省はこの科目の出題の趣旨を公表していません。試験問題は表示・保存できます。",
+    };
+  return {
+    title: `${yearLabel}の${docType}はまだ取り込まれていません`,
+    text:
+      (docType === "試験問題"
+        ? ""
+        : `${yobi ? "出題の趣旨" : "出題の趣旨・採点実感"}は例年9〜11月頃に公表されるため、まだ公表されていない可能性があります。`) +
+      "法務省ウェブに掲載されると、1日ほどで自動で追加され、テキストの表示とPDFの保存ができるようになります。",
+    pageUrl: mojPageUrl(sel),
+  };
 }
 
 function resetResultActions() {
@@ -414,13 +417,16 @@ function resetResultActions() {
   $("result-src").removeAttribute("href");
 }
 
-function showResultMessage(title, text, withRun) {
+function showResultMessage({ title, text, pageUrl = "" }) {
   resetResultActions();
   $("result").textContent = "";
   $("result").hidden = true;
   $("result-message-title").textContent = title;
   $("result-message-text").textContent = text;
-  $("run").hidden = !withRun;
+  const link = $("result-message-link");
+  link.hidden = !pageUrl;
+  if (pageUrl) link.href = pageUrl;
+  else link.removeAttribute("href");
   $("result-message").hidden = false;
 }
 
@@ -445,7 +451,7 @@ function showResultText(r, sel) {
 async function refreshResult() {
   const token = ++refreshToken;
   const sel = currentSelection();
-  const { yobi, yearKey, subject, docType, decorate } = sel;
+  const { yobi, yearKey, subject, docType } = sel;
   const examName = yobi ? "予備試験" : "司法試験";
   $("result-title").textContent = `${yearKeyToLabel(yearKey)} ${examName} ${subject}`;
   // 狭い画面でたたんだ選択欄の1行表示と、抜粋PDFの対象の種類
@@ -455,61 +461,17 @@ async function refreshResult() {
   $("result").classList.add("stale");
   resetResultActions();
 
-  const reason = unavailableReason(sel);
-  if (reason) return showResultMessage(reason.title, reason.text, false);
-
   try {
-    const args = { yearKey, subject, docType, decorate, cachedOnly: true };
-    const r = yobi
-      ? await convertYobiText(args, QUIET_CTX)
-      : await convertText(args, QUIET_CTX);
+    const r = await loadText(sel);
     if (token !== refreshToken) return; // 新しい選択が来ていたら捨てる
-    if (!r) {
-      showResultMessage(
-        "この資料はまだ変換データがありません",
-        (docType === "試験問題"
-          ? ""
-          : "出題の趣旨・採点実感は例年9〜11月頃に公表されるため、まだ公表されていない可能性もあります。") +
-          "法務省ウェブに掲載済みなら、原典PDFをブラウザ内で解析してテキストにできます（数十秒かかることがあります）。PDFで保存するだけなら、「ファイルで保存」をそのまま押せます。",
-        true,
-      );
-      return;
-    }
-    showResultText(r, sel);
+    if (r) showResultText(r, sel);
+    else showResultMessage(missingReason(sel));
   } catch (e) {
     if (token !== refreshToken) return;
-    showResultMessage("テキストを表示できませんでした", e.message, false);
-  }
-}
-
-// 変換データが無いときの「原典PDFから変換する」。処理結果はキャッシュされる
-// ので、完了後に refreshResult() で表示する（他の保存処理とも共有される）。
-async function onRun() {
-  const sel = currentSelection();
-  const { yobi, yearKey, subject, docType, decorate } = sel;
-  const busy = startBusy("run", "変換中");
-  clearStatus();
-  let ok = false;
-  try {
-    // 司法は convertText、予備は convertYobiText（科目グループPDFから切り出し）。
-    const args = { yearKey, subject, docType, decorate };
-    if (yobi) await convertYobiText(args, ctxOf(busy.progress));
-    else await convertText(args, ctxOf(busy.progress));
-    ok = true;
-  } catch (e) {
-    // 予備の画像化PDF等は「失敗」ではなく案内（PDF保存を促す）として警告表示。
-    setStatus(e.message, yobi ? "warn" : "error");
-    alarmError(
-      yobi ? "変換できませんでした" : "エラー",
-      e.message,
-      yobi ? "#d97706" : "#dc2626",
-    );
-  } finally {
-    busy.done();
-  }
-  if (ok) {
-    await refreshResult();
-    celebrate("変換完了", "テキストを表示しました");
+    showResultMessage({
+      title: "テキストを表示できませんでした",
+      text: e.message,
+    });
   }
 }
 
@@ -538,37 +500,60 @@ function onDownload() {
 }
 
 // ─── 原典PDF保存 ─────────────────────────────────────────────────────────
-// 選択中の種類の原典PDF（該当ページのみ）を保存する。
-// 取得・解析済み（抜粋PDF・一式zipで保存済み、事前変換データの無い年度で
-// 原典PDFから変換済みなど）ならキャッシュを再利用し、未処理なら自動で取得する。
+// 取り込み済みのページ範囲を使い、原典PDFから該当ページだけを抜き出して保存
+// する。フッターに並べる各種類の原典PDFの直URLも取り込み済みデータから引く。
+function docTypesOf(yobi) {
+  return yobi
+    ? ["試験問題", "出題の趣旨"]
+    : ["試験問題", "出題の趣旨", "採点実感"];
+}
+
+// 保存ファイル名に使う試験名
+function examFileLabel(yobi) {
+  return yobi ? "司法試験予備試験論文式" : "司法試験";
+}
+
+// 1種類の抜粋PDF（出典フッター付き。予備は左上に見出しも印字）を作る。
+// data は loadSubject() の結果。
+async function buildExcerpt(sel, docType, data) {
+  const { yobi, yearKey, subject } = sel;
+  const entry = data[docType];
+  if (!entry) throw new Error(missingReason({ ...sel, docType }).title);
+  const docTypes = docTypesOf(yobi);
+  const yearLabel = yearKeyToLabel(yearKey);
+  const baseName = `${yearLabel}${examFileLabel(yobi)}${subject}${docType}`;
+  const typeShort = docType === "試験問題" ? "問題" : "趣旨";
+  const { bytes } = await buildStampedPdf(
+    await fetchPdf(entry.pdfUrl),
+    entry.pageRange,
+    baseName,
+    Object.fromEntries(docTypes.map((t) => [t, data[t]?.pdfUrl || null])),
+    docTypes,
+    yobi ? `${yearLabel}　予備　${subject}　${typeShort}` : undefined,
+  );
+  return { bytes, baseName };
+}
+
+// 選択中の種類の抜粋PDFを保存する
 async function onSaveSourcePdf() {
-  if (isYobi()) return onSaveYobiSingle(currentType());
-  const yearKey = $("year").value;
-  const subject = $("subject").value;
-  const docType = currentType();
+  const sel = currentSelection();
+  const { docType } = sel;
   const busy = startBusy("save-pdf", "PDF作成中");
   clearStatus();
+  busy.progress(0.1);
   let fallbackUrl = "";
   try {
-    const { pdfUrl, pageRange, pdfBytes } = await runConversion(
-      { yearKey, subject, docType, decorate: false },
-      ctxOf(busy.progress),
-    );
-    fallbackUrl = pdfUrl;
-    const baseName = `${currentYearLabel()}司法試験${subject}${docType}`;
-    const sourceUrls = await resolveSourceUrls(yearKey, subject);
-    const { bytes } = await buildStampedPdf(
-      pdfBytes,
-      pageRange,
-      baseName,
-      sourceUrls,
-    );
+    const data = await loadSubject(sel);
+    fallbackUrl = data[docType]?.pdfUrl || "";
+    busy.progress(0.2);
+    const { bytes, baseName } = await buildExcerpt(sel, docType, data);
+    busy.progress(1.0);
     triggerDownload(
       new Blob([bytes], { type: "application/pdf" }),
       `${baseName}.pdf`,
     );
     celebrate("PDFを保存", "原典から該当ページを抜き出しました");
-    showToast("該当ページをPDFで保存しました");
+    showToast(`${docType}のPDFを保存しました`);
   } catch (e) {
     setStatus(
       `抜粋PDFを作成できませんでした: ${e.message}` +
@@ -582,52 +567,42 @@ async function onSaveSourcePdf() {
   }
 }
 
-// 試験問題・出題の趣旨・採点実感の3点を取得して zip で一括保存する
+// 全種類の抜粋PDFを zip で一括保存する
 async function onSaveSourceZip() {
-  if (isYobi()) return onSaveYobiZip();
-  const yearKey = $("year").value;
-  const subject = $("subject").value;
-  const yearLabel = currentYearLabel();
+  const sel = currentSelection();
+  const { yobi, subject } = sel;
   const busy = startBusy("save-zip", "zip作成中");
   clearStatus();
   busy.progress(0.05);
   try {
     // zip 内は「[年度]司法試験[科目名]一式」フォルダにまとめる
-    const folder = `${yearLabel}司法試験${subject}一式`;
-    // フッターのリンク用に3種類のURLを先に1回だけ解決して共有する
-    const sourceUrls = await resolveSourceUrls(yearKey, subject);
+    const folder = `${currentYearLabel()}${examFileLabel(yobi)}${subject}一式`;
+    const data = await loadSubject(sel);
     busy.progress(0.15);
-    const docTypes = ["試験問題", "出題の趣旨", "採点実感"];
+    const docTypes = docTypesOf(yobi);
     const files = {};
     let done = 0;
-    // 3種類を並列に取得・整形する（失敗は種類ごとに隔離）
+    // 各種類を並列に取得・整形する（失敗は種類ごとに隔離）
     await Promise.allSettled(
       docTypes.map(async (docType) => {
         try {
-          const { pageRange, pdfBytes } = await runConversion(
-            { yearKey, subject, docType, decorate: false },
-            QUIET_CTX,
-          );
-          const baseName = `${yearLabel}司法試験${subject}${docType}`;
-          const { bytes } = await buildStampedPdf(
-            pdfBytes,
-            pageRange,
-            baseName,
-            sourceUrls,
-          );
+          const { bytes, baseName } = await buildExcerpt(sel, docType, data);
           files[`${folder}/${baseName}.pdf`] = new Uint8Array(bytes);
         } catch (e) {
-          addNote(`${docType}は取得できませんでした（${e.message}）`);
+          // 未取り込みならその旨だけ、それ以外は失敗の内容を添える
+          addNote(
+            data[docType]
+              ? `${docType}は取得できませんでした（${e.message}）`
+              : e.message,
+          );
         } finally {
           busy.progress(0.15 + 0.8 * (++done / docTypes.length));
         }
       }),
     );
 
-    const names = Object.keys(files);
-    if (names.length === 0) {
-      throw new Error("いずれのPDFも取得できませんでした。");
-    }
+    const n = Object.keys(files).length;
+    if (n === 0) throw new Error("いずれのPDFも取得できませんでした。");
 
     const { zipSync } = await loadFflate();
     // PDF は圧縮済みなので再圧縮せず格納のみ（level: 0）
@@ -637,7 +612,7 @@ async function onSaveSourceZip() {
       `${folder}.zip`,
     );
     busy.progress(1.0);
-    celebrate("zipを保存", "3点の抜粋PDFをまとめました");
+    celebrate("zipを保存", `${n}点の抜粋PDFをまとめました`);
     showToast("一式zipを保存しました");
   } catch (e) {
     setStatus(`一式zipを作成できませんでした: ${e.message}`, "error");
@@ -647,9 +622,27 @@ async function onSaveSourceZip() {
   }
 }
 
+// ─── LLM用 Markdown ──────────────────────────────────────────────────────
+// 全種類の本文を { 種類: { body, pdfUrl, subjectLabel } } で返す。取り込まれて
+// いない種類は警告して除き、1つも無ければ例外にする。
+async function loadBodies(sel) {
+  const out = {};
+  for (const docType of docTypesOf(sel.yobi)) {
+    const r = await loadText({ ...sel, docType, decorate: false });
+    if (!r) {
+      addNote(missingReason({ ...sel, docType }).title);
+      continue;
+    }
+    // 1行目（タイトル）と2行目（出典）を除き本文だけ取り出す
+    out[docType] = { ...r, body: r.result.split("\n").slice(2).join("\n").trim() };
+  }
+  if (!Object.keys(out).length)
+    throw new Error("いずれの種類もまだ取り込まれていません。");
+  return out;
+}
+
 // 試験問題・出題の趣旨・採点実感を1つの Markdown にまとめて保存する。
-// LLM が文脈を把握できるよう、冒頭にメタ情報と出典を付ける。テキストだけで
-// 作るので、テキスト変換と同じく事前変換データを優先する（convertText）。
+// LLM が文脈を把握できるよう、冒頭にメタ情報と出典を付ける。
 async function onSaveLlm() {
   if (isYobi()) return onSaveYobiLlm();
   const yearKey = $("year").value;
@@ -659,35 +652,9 @@ async function onSaveLlm() {
   clearStatus();
   busy.progress(0.05);
   try {
-    const docTypes = ["試験問題", "出題の趣旨", "採点実感"];
-    const byType = {}; // docType → { body, subjectLabel }
-    const sourceUrls = {};
-    let done = 0;
-    // 3種類を並列取得（完了順は不定なので docType をキーに集約し、出力は固定順）
-    await Promise.allSettled(
-      docTypes.map(async (docType) => {
-        try {
-          const { result, pdfUrl, subjectLabel } = await convertText(
-            { yearKey, subject, docType, decorate: false },
-            QUIET_CTX,
-          );
-          // 変換結果の1行目（タイトル）と2行目（出典）を除き本文だけ取り出す
-          const body = result.split("\n").slice(2).join("\n").trim();
-          byType[docType] = { body, subjectLabel };
-          if (pdfUrl) sourceUrls[docType] = pdfUrl;
-        } catch (e) {
-          addNote(`${docType}は取得できませんでした（${e.message}）`);
-        } finally {
-          busy.progress(0.05 + 0.9 * (++done / docTypes.length));
-        }
-      }),
-    );
-
-    const got = docTypes.filter((d) => byType[d]);
-    if (got.length === 0)
-      throw new Error("いずれの種類も取得できませんでした。");
-
-    const subjectLabel = byType[got[0]].subjectLabel;
+    const docTypes = docTypesOf(false);
+    const byType = await loadBodies(currentSelection());
+    const { subjectLabel } = Object.values(byType)[0];
     const md = [];
     md.push(`# ${yearLabel}司法試験 論文式 ${subjectLabel}`);
     md.push("");
@@ -702,8 +669,8 @@ async function onSaveLlm() {
     md.push(`- 科目: ${subjectLabel}`);
     md.push("- 出典: 法務省ウェブサイト（原典PDFを加工して作成）");
     for (const docType of docTypes) {
-      if (sourceUrls[docType])
-        md.push(`  - ${docType}: ${sourceUrls[docType]}`);
+      if (byType[docType]?.pdfUrl)
+        md.push(`  - ${docType}: ${byType[docType].pdfUrl}`);
     }
     md.push("");
     md.push(
@@ -734,185 +701,8 @@ async function onSaveLlm() {
   }
 }
 
-// ─── 予備試験モードの保存処理 ─────────────────────────────────────────────
-// 画面・テキスト表示は司法と共通（refreshResult・onRun が convertYobiText を
-// 呼ぶ）。ここでは「ファイルで保存」（抜粋PDF・一式zip・LLM用）の予備版を担う。原典は
-// 試験問題（科目グループ別）と出題の趣旨（全科目まとめた1PDF）から当該科目を
-// 切り出し、出典フッター・左上見出し付きで保存する。採点実感は予備に無い。
-const YOBI_DOC_TYPES = ["試験問題", "出題の趣旨"];
-
-// 試験問題（科目グループPDF）・出題の趣旨（全科目まとめた1PDF）の原典直URLを
-// まとめて解決する（フッター用）。試験問題は個別科目が属するグループPDFを指す。
-async function resolveYobiSourceUrls(yearKey, subject) {
-  const urls = { 試験問題: null, 出題の趣旨: null };
-  const def = YOBI_RONBUN_DEF[subject];
-  try {
-    urls["試験問題"] = await findYobiRonbunPdfUrl(
-      YOBI_YEAR_URL_MAP[yearKey],
-      yobiSubjectCandidates(def.group),
-    );
-  } catch {
-    /* 未掲載・取得失敗は null のまま */
-  }
-  try {
-    urls["出題の趣旨"] = await findYobiShushiPdfUrl(
-      YOBI_RESULTS_URL_MAP[yearKey],
-    );
-  } catch {
-    /* noop */
-  }
-  return urls;
-}
-
-// 1種類（試験問題 or 出題の趣旨）の原典PDFを取得し、当該科目だけを切り出して
-// （科目グループPDF・全科目まとめた趣旨PDFから）、左上の見出しと出典フッターを
-// 印字したバイト列と基本ファイル名を返す。
-async function buildYobiPdf(yearKey, subject, docType, sourceUrls) {
-  const yearLabel = currentYearLabel();
-  const def = YOBI_RONBUN_DEF[subject];
-
-  let pdfUrl;
-  let pageRange = null;
-  if (docType === "試験問題") {
-    pdfUrl = await findYobiRonbunPdfUrl(
-      YOBI_YEAR_URL_MAP[yearKey],
-      yobiSubjectCandidates(def.group),
-    );
-  } else {
-    if (!def.sHeaders)
-      throw new Error(`${subject}には出題の趣旨がありません。`);
-    pdfUrl = await findYobiShushiPdfUrl(YOBI_RESULTS_URL_MAP[yearKey]);
-  }
-  const pdfBytes = await fetchPdf(pdfUrl);
-
-  // 科目別に切り出す。問題は科目見出し（無い科目は表紙等を除いた本文全体）、
-  // 趣旨は全科目まとめたPDFから当該科目の見出しで切り出す。見出しが特定できない
-  // 年度（画像化された趣旨PDFなど）は全体にフォールバックして警告を出す。
-  // pdfUrl をキャッシュキーに渡し、別科目への切替で同じPDFの再解析を避ける。
-  const headers = docType === "試験問題" ? def.qHeaders : def.sHeaders;
-  if (headers) {
-    pageRange = await findSubjectPageRange(
-      pdfBytes.slice(0),
-      headers,
-      YOBI_ALL_HEADERS,
-      pdfUrl,
-    );
-    if (!pageRange) {
-      if (docType === "試験問題") {
-        const start = await firstContentPage(pdfBytes.slice(0), pdfUrl);
-        pageRange = [start, Number.MAX_SAFE_INTEGER];
-        addNote(`「${subject}」の区分を特定できず、グループ全体を保存します（画像PDF等の可能性）。`);
-      } else {
-        pageRange = null; // 趣旨は全科目をそのまま
-        addNote(`「${subject}」の区分を特定できず、出題の趣旨は全体（全科目）を保存します（画像PDF等の可能性）。`);
-      }
-    }
-  } else if (docType === "試験問題") {
-    const start = await firstContentPage(pdfBytes.slice(0));
-    pageRange = [start, Number.MAX_SAFE_INTEGER];
-  }
-
-  const typeShort = docType === "試験問題" ? "問題" : "趣旨";
-  const baseName = `${yearLabel}司法試験予備試験論文式${subject}${docType}`;
-  const topLabel = `${yearLabel}　予備　${subject}　${typeShort}`;
-  const { bytes, savedPages } = await buildStampedPdf(
-    pdfBytes,
-    pageRange,
-    baseName,
-    sourceUrls,
-    YOBI_DOC_TYPES,
-    topLabel,
-  );
-  return { bytes, baseName, savedPages, pdfUrl };
-}
-
-async function onSaveYobiSingle(docType) {
-  const yearKey = $("year").value;
-  const subject = $("subject").value;
-  const busy = startBusy("save-pdf", "PDF作成中");
-  clearStatus();
-  busy.progress(0.05);
-  try {
-    const sourceUrls = await resolveYobiSourceUrls(yearKey, subject);
-    busy.progress(0.4);
-    const { bytes, baseName, savedPages } = await buildYobiPdf(
-      yearKey,
-      subject,
-      docType,
-      sourceUrls,
-    );
-    busy.progress(0.95);
-    triggerDownload(
-      new Blob([bytes], { type: "application/pdf" }),
-      `${baseName}.pdf`,
-    );
-    busy.progress(1.0);
-    celebrate("PDFを保存", `${docType}を保存しました`);
-    showToast(`${docType}のPDFを保存しました`);
-  } catch (e) {
-    setStatus(`抜粋PDFを作成できませんでした: ${e.message}`, "error");
-    alarmError("エラー", e.message);
-  } finally {
-    busy.done();
-  }
-}
-
-async function onSaveYobiZip() {
-  const yearKey = $("year").value;
-  const subject = $("subject").value;
-  const yearLabel = currentYearLabel();
-  const busy = startBusy("save-zip", "zip作成中");
-  clearStatus();
-  busy.progress(0.05);
-  try {
-    const folder = `${yearLabel}司法試験予備試験論文式${subject}一式`;
-    const sourceUrls = await resolveYobiSourceUrls(yearKey, subject);
-    busy.progress(0.3);
-    const files = {};
-    let done = 0;
-    // 試験問題・出題の趣旨を並列に取得・整形する（失敗は種類ごとに隔離）
-    await Promise.allSettled(
-      YOBI_DOC_TYPES.map(async (docType) => {
-        try {
-          const { bytes, baseName } = await buildYobiPdf(
-            yearKey,
-            subject,
-            docType,
-            sourceUrls,
-          );
-          files[`${folder}/${baseName}.pdf`] = new Uint8Array(bytes);
-        } catch (e) {
-          addNote(`${docType}は取得できませんでした（${e.message}）`);
-        } finally {
-          busy.progress(0.3 + 0.6 * (++done / YOBI_DOC_TYPES.length));
-        }
-      }),
-    );
-
-    const names = Object.keys(files);
-    if (names.length === 0)
-      throw new Error("いずれのPDFも取得できませんでした。");
-
-    const { zipSync } = await loadFflate();
-    const zipped = zipSync(files, { level: 0 });
-    triggerDownload(
-      new Blob([zipped], { type: "application/zip" }),
-      `${folder}.zip`,
-    );
-    busy.progress(1.0);
-    celebrate("zipを保存", "問題＋趣旨をまとめました");
-    showToast("zipを保存しました");
-  } catch (e) {
-    setStatus(`一式zipを作成できませんでした: ${e.message}`, "error");
-    alarmError("エラー", e.message);
-  } finally {
-    busy.done();
-  }
-}
-
 // 予備：試験問題・出題の趣旨をテキスト化し、1つの Markdown にまとめて保存する
-// （司法の onSaveLlm の予備版。採点実感は無いので2種類）。画像化PDF等で変換
-// できない種類は警告して除外する。
+// （司法の onSaveLlm の予備版。採点実感は無いので2種類）。
 async function onSaveYobiLlm() {
   const yearKey = $("year").value;
   const subject = $("subject").value;
@@ -921,30 +711,8 @@ async function onSaveYobiLlm() {
   clearStatus();
   busy.progress(0.05);
   try {
-    const byType = {}; // docType → body
-    const sourceUrls = {};
-    let done = 0;
-    await Promise.allSettled(
-      YOBI_DOC_TYPES.map(async (docType) => {
-        try {
-          const { result, pdfUrl } = await convertYobiText(
-            { yearKey, subject, docType, decorate: false },
-            QUIET_CTX,
-          );
-          // 1行目（タイトル）・2行目（出典）を除いた本文だけ取り出す
-          byType[docType] = result.split("\n").slice(2).join("\n").trim();
-          if (pdfUrl) sourceUrls[docType] = pdfUrl;
-        } catch (e) {
-          addNote(`${docType}は変換できませんでした（${e.message}）`);
-        } finally {
-          busy.progress(0.05 + 0.9 * (++done / YOBI_DOC_TYPES.length));
-        }
-      }),
-    );
-
-    const got = YOBI_DOC_TYPES.filter((d) => byType[d]);
-    if (got.length === 0)
-      throw new Error("いずれの種類も変換できませんでした。");
+    const docTypes = docTypesOf(true);
+    const byType = await loadBodies(currentSelection());
 
     const md = [];
     md.push(`# ${yearLabel}司法試験予備試験 論文式 ${subject}`);
@@ -959,17 +727,18 @@ async function onSaveYobiLlm() {
     md.push(`- 試験: ${yearLabel}司法試験予備試験 論文式試験`);
     md.push(`- 科目: ${subject}`);
     md.push("- 出典: 法務省ウェブサイト（原典PDFを加工して作成）");
-    for (const docType of YOBI_DOC_TYPES) {
-      if (sourceUrls[docType]) md.push(`  - ${docType}: ${sourceUrls[docType]}`);
+    for (const docType of docTypes) {
+      if (byType[docType]?.pdfUrl)
+        md.push(`  - ${docType}: ${byType[docType].pdfUrl}`);
     }
     md.push("");
     md.push("※ PDFからの自動抽出のため、原文と細部が異なる場合があります。");
     md.push("");
-    for (const docType of YOBI_DOC_TYPES) {
+    for (const docType of docTypes) {
       if (!byType[docType]) continue;
       md.push(`## ${docType}`);
       md.push("");
-      md.push(byType[docType]);
+      md.push(byType[docType].body);
       md.push("");
     }
 
@@ -995,7 +764,6 @@ window.addEventListener("DOMContentLoaded", () => {
   // 全プルダウンを同じカスタムドロップダウンに揃える。科目だけ系統色を付ける。
   enhanceSelect($("year"));
   enhanceSelect($("subject"), (v) => SYSTEM_BG[subjectSystem(v)]);
-  warmupPdfjs(); // PDF.js をアイドル時に先読みし初回クリックの待ちを隠す
   initNewsBar(NEWS);
   // 選択（年度・科目・種類・出力形式）を変えたらテキストを表示し直す
   for (const id of ["year", "subject", "type"]) {
@@ -1010,8 +778,7 @@ window.addEventListener("DOMContentLoaded", () => {
   for (const r of document.querySelectorAll('input[name="exam"]')) {
     r.addEventListener("change", applyExamMode);
   }
-  // ボタンは司法・予備で共通。保存系ハンドラ内で isYobi() を見て分岐する。
-  $("run").addEventListener("click", onRun);
+  // ボタンは司法・予備で共通。保存系ハンドラ内で試験を見て分岐する。
   $("copy").addEventListener("click", onCopy);
   $("download").addEventListener("click", onDownload);
   $("save-pdf").addEventListener("click", onSaveSourcePdf);

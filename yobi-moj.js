@@ -105,6 +105,15 @@ export const YOBI_RONBUN_DEF = {
   一般教養科目: { group: "一般教養科目", qHeaders: null, sHeaders: null },
 };
 
+// 論文式でその年度に実施された科目か。令和4年に一般教養科目が廃止され、
+// 代わりに選択科目が始まった。
+export function isYobiRonbunHeld(yearKey, subject) {
+  const fromR4 = yearKey[0] === "r" && Number(yearKey.slice(1)) >= 4;
+  if (subject === "一般教養科目") return !fromR4;
+  if (SENTAKU_HEADERS.includes(subject)) return fromR4;
+  return true;
+}
+
 // プルダウン用の個別科目名一覧（DEFの定義順）
 export const YOBI_TANTOU_SUBJECTS = Object.keys(YOBI_TANTOU_DEF);
 export const YOBI_RONBUN_SUBJECTS = Object.keys(YOBI_RONBUN_DEF);

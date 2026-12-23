@@ -151,6 +151,8 @@ export function enhanceSelect(select, colorOf) {
         list.hidden ? open() : choose(activeIndex);
         break;
       case "Escape":
+        // 一覧だけを閉じ、外側のダイアログまでは閉じない
+        if (!list.hidden) e.preventDefault();
         close();
         break;
       case "Tab":

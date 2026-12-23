@@ -1,11 +1,14 @@
-# 法務省ウェブを週1回巡回し、新年度の司法試験ページを検出したら
-# years.js を自動更新してデプロイするワークフロー。
-# （試験問題は例年8月頃、出題の趣旨・採点実感は9〜11月頃に掲載される）
+# 法務省ウェブを毎日巡回し、新しく掲載された資料を取り込んでデプロイする
+# ワークフロー。PDFの解析はここだけで行い、ブラウザには解析の道具を配信しない
+# ため、資料が使えるようになるのはこの取り込みの後になる。
+# （試験問題は例年7〜8月頃、出題の趣旨・採点実感は9〜11月頃に掲載される）
 name: 新年度の自動取り込み
 
 on:
   schedule:
-    # 毎週月曜 09:00 JST (00:00 UTC)
+    # 毎日 09:00 JST (00:00 UTC)。全年度を見る健全性チェックは月曜だけなので、
+    # 月曜を分けて書く（下のステップの if と同じ文字列にすること）
+    - cron: "0 0 * * 0,2-6"
     - cron: "0 0 * * 1"
   workflow_dispatch:
     inputs:
@@ -42,16 +45,22 @@ jobs:
       - name: 法務省ページを巡回して years.js / news.js を更新
         run: node scripts/update-years.mjs
 
-      # 更新後の年度表で全年度×科目×種類を事前変換し converted/ を再生成する。
-      # 既存年度（不変PDF）は同一出力＝差分なし。新年度・新規掲載分のみ差分が出る。
-      # parser.js/format.js を改修した場合もここで自動的に再生成・反映される。
+      # 更新後の年度表で、まだ converted/ に無い資料だけを取り込む。既存のものは
+      # 作り直さない（手作業で直した本文を守るため。force で全件を作り直す）。
       # 最後に全文検索の索引（converted/search/）も converted/ から作り直す。
-      - name: 事前変換データ（converted/）を生成
+      # 一部が失敗しても取り込めた分は反映し、失敗は最後のステップで知らせる
+      - name: 新しい資料を取り込む（converted/）
+        id: ingest
+        continue-on-error: true
         run: node scripts/precompute.mjs ${{ inputs.force && '--force' || '' }}
+
+      # years.js などが変わると版番号（インポートマップ）も変わる
+      - name: 版番号とCSPハッシュを更新
+        run: node scripts/bump-version.mjs
 
       - name: 変更があればコミットしてプッシュ
         run: |
-          git add years.js news.js yobi-years.js converted
+          git add years.js news.js yobi-years.js converted index.html tantou.html
           if git diff --cached --quiet; then
             echo "変更なし"
             exit 0
@@ -65,9 +74,19 @@ jobs:
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       # 全年度×全種類で PDF リンク探索が機能するか検査する。
-      # 法務省サイトの構造変更や中継 Worker の障害をここで検知する
+      # 法務省サイトの構造変更や中継 Worker の障害をここで検知する。全年度の
+      # ページを読むので、法務省の負荷を抑えるため週1回（月曜）と手動実行だけ
       - name: リンク探索の健全性チェック
+        if: github.event_name != 'schedule' || github.event.schedule == '0 0 * * 1'
         run: node scripts/check-links.mjs
+
+      # 掲載済みなのに解析できなかった資料は、画面で使えないまま残る。ここで
+      # 失敗にして通知する（詳細は「新しい資料を取り込む」のログの NG 行）
+      - name: 取り込みに失敗した資料がないか確認
+        if: steps.ingest.outcome == 'failure'
+        run: |
+          echo "::error::取り込めなかった資料があります。「新しい資料を取り込む」のログの NG 行を確認してください"
+          exit 1
 
       # リポジトリに60日間コミットがないと GitHub が定期実行を自動停止する
       # ため、実行のたびに再有効化してタイマーをリセットする

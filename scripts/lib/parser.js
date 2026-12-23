@@ -18,50 +18,9 @@ import {
   DIALOGUE_RE,
   SENTENCE_END_RE,
   isSaitenTitle,
-} from "./rules.js";
-import { Q_KANJI, SELECT_SUBJECTS } from "./data.js";
-
-const PDFJS_VERSION = "4.0.379";
-const PDFJS_CDN = `https://cdnjs.cloudflare.com/ajax/libs/pdf.js/${PDFJS_VERSION}`;
-
-// ─── PDF.js のロード ─────────────────────────────────────────────────────
-// 通常はブラウザで CDN から読み込むが、ビルド時の事前変換（Node の
-// scripts/precompute.mjs）では pdfjs-dist を setPdfjs() で注入して同じ解析
-// パイプラインを再利用する。
-let _pdfjsPromise = null;
-let _injectedPdfjs = null;
-
-// Node 等から PDF.js モジュール（getDocument を持つ名前空間）を注入する。
-export function setPdfjs(lib) {
-  _injectedPdfjs = lib;
-}
-
-// getDocument に渡す追加オプション。CMap（CID フォントの文字コード表）が
-// 無いと、埋め込みフォントの種類によってはテキストを1文字も取り出せない
-// （例: 平成30年 民事系の採点実感）。ブラウザでは pdfjs-dist の npm 配信
-// （jsDelivr）から取得する。Node（scripts/precompute.mjs）は同じ資産が
-// node_modules にあるので setPdfDocOptions() でローカルパスを注入する。
-const PDFJS_ASSETS = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}`;
-let _pdfDocOptions = {
-  cMapUrl: `${PDFJS_ASSETS}/cmaps/`,
-  cMapPacked: true,
-  standardFontDataUrl: `${PDFJS_ASSETS}/standard_fonts/`,
-};
-
-export function setPdfDocOptions(opts) {
-  _pdfDocOptions = { ..._pdfDocOptions, ...opts };
-}
-
-async function loadPdfjs() {
-  if (_injectedPdfjs) return _injectedPdfjs;
-  if (_pdfjsPromise) return _pdfjsPromise;
-  _pdfjsPromise = (async () => {
-    const mod = await import(`${PDFJS_CDN}/pdf.min.mjs`);
-    mod.GlobalWorkerOptions.workerSrc = `${PDFJS_CDN}/pdf.worker.min.mjs`;
-    return mod;
-  })();
-  return _pdfjsPromise;
-}
+} from "../../rules.js";
+import { Q_KANJI, SELECT_SUBJECTS } from "../../data.js";
+import { openPdf } from "./pdfjs.js";
 
 // ─── PDF → boxes 抽出 ─────────────────────────────────────────────────────
 // 各 box = { x0, x1, y1, text, page } で、ページ内で y1 降順。
@@ -79,13 +38,10 @@ async function loadPdfjs() {
 // 圧迫する（同時に保持する textContent が増える）ため 4〜6 に制限する。
 const EXTRACT_CONCURRENCY = 5;
 
-export async function extractBoxes(pdfBytes, onProgress) {
-  const pdfjsLib = await loadPdfjs();
-  const pdf = await pdfjsLib.getDocument({ data: pdfBytes, ..._pdfDocOptions })
-    .promise;
+export async function extractBoxes(pdfBytes) {
+  const pdf = await openPdf(pdfBytes);
   const n = pdf.numPages;
   const perPage = new Array(n); // ページ(0始まり) → そのページの boxes[]
-  let done = 0;
 
   // 1ページ分を抽出して perPage[pn-1] に格納する
   const processPage = async (pn) => {
@@ -110,7 +66,6 @@ export async function extractBoxes(pdfBytes, onProgress) {
     }
     perPage[pn - 1] = pageBoxes;
     page.cleanup(); // 抽出後はページ資源を解放してメモリを抑える
-    onProgress && onProgress(++done / n);
   };
 
   // 同時実行数を制限した worker プールで全ページを処理する（処理順は不定だが
@@ -125,6 +80,7 @@ export async function extractBoxes(pdfBytes, onProgress) {
     );
   }
   await Promise.all(runners);
+  await pdf.destroy();
 
   // 下流（マーカー探索・段落復元）は文書順依存なのでページ順に連結する
   const boxes = [];
