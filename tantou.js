@@ -44,6 +44,7 @@ import { enhanceSelect } from "./colorselect.js";
 import {
   setStatus,
   clearStatus,
+  clearStaleStatus,
   addNote,
   setActionButtons,
   startBusy,
@@ -427,6 +428,7 @@ function applySearchHit(hit, yobi) {
   for (const id of ["year", "subject"]) {
     if ($(id)._cs) $(id)._cs.refresh();
   }
+  clearStaleStatus();
   updateSaveInfo();
   closeDialog($("search-dialog"));
   showToast(
@@ -453,7 +455,10 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
   for (const id of ["year", "subject"]) {
-    $(id).addEventListener("change", updateSaveInfo);
+    $(id).addEventListener("change", () => {
+      clearStaleStatus();
+      updateSaveInfo();
+    });
   }
   updateSaveInfo();
   $("q-save").addEventListener("click", () => saveSingle("問題", "q-save"));

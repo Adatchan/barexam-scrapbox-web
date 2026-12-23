@@ -797,7 +797,10 @@ button {
 
 /* 見出しは原典PDFのリンクと1行目を分け合い、種類とツールは次の行に置く */
 .result-title {
-  flex: 1 1 60%;
+  /* 残りはリンクの幅だけ。リンクが無いときも種類が1行目に入り込まない */
+  flex: 1 1 calc(100% - 120px);
+  /* 1行の高さをリンク（32px）に揃え、有無で下の行が上下しないようにする */
+  padding: calc((32px - 1.4em) / 2) 0;
 }
 
 .result-tools {
@@ -961,7 +964,6 @@ button {
 }
 
 .disclaimer {
-  max-width: 72em;
   margin: 0;
 }
 
@@ -1414,6 +1416,10 @@ button {
   }
   .result-tools .seg {
     margin-right: auto;
+  }
+  /* 太字になる選択中も「.txt」まで1行に収める */
+  .result-tools .seg-item span {
+    padding: 0 8px;
   }
   .chip input,
   .seg-item input {
