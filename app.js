@@ -306,7 +306,7 @@ function mojPageUrl({ yobi, yearKey, docType }) {
   return (docType === "試験問題" ? years : results)[yearKey] || "";
 }
 
-// データが無い組合せの理由。法務省が公表しないもの・実施されていないものは
+// データが無い組合せの理由。司法試験委員会が公表しないもの・実施されていないものは
 // それと分かるように示し、それ以外は公表待ちと案内する。
 function missingReason(sel) {
   const { yobi, yearKey, subject, docType } = sel;
@@ -319,7 +319,7 @@ function missingReason(sel) {
   if (yobi && docType === "出題の趣旨" && !YOBI_RONBUN_DEF[subject]?.sHeaders)
     return {
       title: `${subject}の出題の趣旨は公表されていません`,
-      text: "法務省はこの科目の出題の趣旨を公表していません。試験問題は表示・保存できます。",
+      text: "司法試験委員会はこの科目の出題の趣旨を公表していません。試験問題は表示・保存できます。",
     };
   return {
     title: `${docType}はまだ掲載されていません`,
