@@ -211,6 +211,15 @@ export function setupDialog(dialogId, openId, closeId, onOpen) {
     e.preventDefault(); // Esc もアニメーションを通して閉じる
     closeDialog(dlg);
   });
+  // 検索欄（type="search"）に文字があると、Esc はブラウザの「文字を消す」操作に
+  // 使われて cancel が起きないため、キー入力でも閉じる。日本語の変換取り消しと、
+  // 開いているドロップダウンを閉じる Esc（colorselect.js が処理済み）では閉じない
+  dlg.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || e.defaultPrevented) return;
+    if (e.isComposing || e.keyCode === 229) return;
+    e.preventDefault();
+    closeDialog(dlg);
+  });
 }
 
 // ─── 全文検索のヒットカード ───────────────────────────────────────────────
