@@ -964,7 +964,6 @@ button {
 }
 
 .disclaimer {
-  max-width: 72em;
   margin: 0;
 }
 
@@ -1417,6 +1416,10 @@ button {
   }
   .result-tools .seg {
     margin-right: auto;
+  }
+  /* 太字になる選択中も「.txt」まで1行に収める */
+  .result-tools .seg-item span {
+    padding: 0 8px;
   }
   .chip input,
   .seg-item input {

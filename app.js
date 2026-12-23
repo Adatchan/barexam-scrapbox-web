@@ -45,6 +45,7 @@ import { celebrate, alarmError, showToast } from "./effects.js";
 import {
   setStatus,
   clearStatus,
+  clearStaleStatus,
   addNote,
   setActionButtons,
   startBusy,
@@ -343,6 +344,7 @@ function applySearchHit(hit, yobi) {
   for (const id of ["year", "subject"]) {
     if ($(id)._cs) $(id)._cs.refresh();
   }
+  clearStaleStatus();
   refreshResult();
   closeSearch();
   showToast(`${hit.yearLabel} ${hit.subject} ${hit.docType} を選びました`);
@@ -996,10 +998,12 @@ window.addEventListener("DOMContentLoaded", () => {
   warmupPdfjs(); // PDF.js をアイドル時に先読みし初回クリックの待ちを隠す
   initNewsBar(NEWS);
   // 選択（年度・科目・種類・出力形式）を変えたらテキストを表示し直す
-  for (const id of ["year", "subject"]) {
-    $(id).addEventListener("change", refreshResult);
+  for (const id of ["year", "subject", "type"]) {
+    $(id).addEventListener("change", () => {
+      clearStaleStatus();
+      refreshResult();
+    });
   }
-  $("type").addEventListener("change", refreshResult);
   for (const r of document.querySelectorAll('input[name="format"]')) {
     r.addEventListener("change", refreshResult);
   }

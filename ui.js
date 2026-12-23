@@ -26,6 +26,12 @@ export function clearStatus() {
   setStatus("");
 }
 
+// 資料を選び直したとき、前の資料についての注意・エラーを消す。
+// 処理中は、その処理の注意（取得できなかった種類など）を残す
+export function clearStaleStatus() {
+  if (!document.querySelector(".busy")) clearStatus();
+}
+
 // 処理は続けられる注意（一部の種類を取得できなかった等）を積み上げて表示する
 export function addNote(msg) {
   notes.push(msg);

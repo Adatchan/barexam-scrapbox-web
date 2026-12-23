@@ -20,7 +20,7 @@
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self';
-        script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-vy54MRv+5U4angFvbFVy8myrLDtuMQva8nMzn4UECYA=' 'sha256-xqaIZnZKc9tZA0WBoyg4PBWKWEn0IiCTsW3z8LpxcFo=' 'sha256-XMXusJLjQ5ErlpQB18DS4nAA17NKC5mZ+mC+YOnWOSM=' 'sha256-8SE+eERaHoK0uCnZfks3lNt56j/PS333DN2dLCR6HkM=';
+        script-src 'self' https://cdnjs.cloudflare.com https://cdn.jsdelivr.net 'sha256-vy54MRv+5U4angFvbFVy8myrLDtuMQva8nMzn4UECYA=' 'sha256-xqaIZnZKc9tZA0WBoyg4PBWKWEn0IiCTsW3z8LpxcFo=' 'sha256-zNqROxOrCEy5ZBNbbxQp2bamp6xjfaWgUN9zCf4ZTDY=' 'sha256-8SE+eERaHoK0uCnZfks3lNt56j/PS333DN2dLCR6HkM=';
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
@@ -78,7 +78,7 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="./style.css?v=b7c4f95af6" />
+    <link rel="stylesheet" href="./style.css?v=f56493c59a" />
   </head>
   <body>
     <header class="appbar">
@@ -502,7 +502,7 @@
          入口（app.js / tantou.js）から import される部品にも版番号を付け、
          ブラウザに古い部品が残って新しい入口と食い違うのを防ぐ。
          中身は scripts/bump-version.mjs が自動生成する（手で編集しない） -->
-    <script type="importmap">{"imports":{"./app.js":"./app.js?v=b2e581fbc7","./colorselect.js":"./colorselect.js?v=b37b6464dd","./convert.js":"./convert.js?v=4713d0b470","./data.js":"./data.js?v=073ad69957","./effects.js":"./effects.js?v=7c7e0a967e","./format.js":"./format.js?v=2303576d5e","./moj.js":"./moj.js?v=9738bc7847","./news.js":"./news.js?v=d6ae3bd411","./parser.js":"./parser.js?v=df499db152","./pdfout.js":"./pdfout.js?v=32646018dc","./pdfsplit.js":"./pdfsplit.js?v=9927d44153","./rules.js":"./rules.js?v=90f72bb194","./search.js":"./search.js?v=bc95d05881","./tantou-moj.js":"./tantou-moj.js?v=7d4d3c5fd0","./tantou-text.js":"./tantou-text.js?v=dc397a70cb","./tantou.js":"./tantou.js?v=2efcf8f7d5","./ui.js":"./ui.js?v=14c10092f2","./years.js":"./years.js?v=3c463d19d4","./yobi-convert.js":"./yobi-convert.js?v=9a978ecc79","./yobi-moj.js":"./yobi-moj.js?v=8080981148","./yobi-years.js":"./yobi-years.js?v=a63917295e"}}</script>
+    <script type="importmap">{"imports":{"./app.js":"./app.js?v=5e3553b453","./colorselect.js":"./colorselect.js?v=b37b6464dd","./convert.js":"./convert.js?v=4713d0b470","./data.js":"./data.js?v=073ad69957","./effects.js":"./effects.js?v=7c7e0a967e","./format.js":"./format.js?v=2303576d5e","./moj.js":"./moj.js?v=9738bc7847","./news.js":"./news.js?v=d6ae3bd411","./parser.js":"./parser.js?v=df499db152","./pdfout.js":"./pdfout.js?v=32646018dc","./pdfsplit.js":"./pdfsplit.js?v=9927d44153","./rules.js":"./rules.js?v=90f72bb194","./search.js":"./search.js?v=bc95d05881","./tantou-moj.js":"./tantou-moj.js?v=7d4d3c5fd0","./tantou-text.js":"./tantou-text.js?v=dc397a70cb","./tantou.js":"./tantou.js?v=10ca7142b3","./ui.js":"./ui.js?v=ed9ba7e173","./years.js":"./years.js?v=3c463d19d4","./yobi-convert.js":"./yobi-convert.js?v=9a978ecc79","./yobi-moj.js":"./yobi-moj.js?v=8080981148","./yobi-years.js":"./yobi-years.js?v=a63917295e"}}</script>
 
     <!-- モジュール初期化失敗や想定外のエラーを状態表示欄（#status）に表示する（調査支援） -->
     <script>
@@ -534,6 +534,6 @@
       crossorigin="anonymous"
       type="module"
     ></script>
-    <script type="module" src="./app.js?v=b2e581fbc7"></script>
+    <script type="module" src="./app.js?v=5e3553b453"></script>
   </body>
 </html>
