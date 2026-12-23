@@ -162,22 +162,10 @@ function updateSaveInfo() {
     def && def.group !== subject
       ? `1ページの表に複数科目が載っているため、「${def.group}」の表をそのまま保存します。`
       : "各問の正解と配点をまとめた表を保存します。";
-  const items = [
-    ["問題PDF", question],
-    ["正答・配点PDF", answer],
-    ["一式 zip", "問題と正答及び配点の2点を、1つのフォルダにまとめたzipで保存します。"],
-    ["共通", "どのPDFにも、左上に年度・科目・種類の見出し、下部に出典と加工した旨のフッター（原典PDFへのリンク付き）を印字します。"],
-  ];
-  const list = $("save-info");
-  list.innerHTML = "";
-  for (const [name, text] of items) {
-    const li = document.createElement("li");
-    const b = document.createElement("span");
-    b.className = "save-info-name";
-    b.textContent = name;
-    li.append(b, document.createTextNode(text));
-    list.appendChild(li);
-  }
+  $("q-info").textContent = question;
+  $("a-info").textContent = answer;
+  $("zip-info").textContent =
+    "問題と正答及び配点の2点を、1つのフォルダにまとめたzipで保存します。";
 }
 
 // ─── 実行ボタン ───────────────────────────────────────────────────────────

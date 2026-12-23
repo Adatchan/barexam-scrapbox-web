@@ -24,26 +24,26 @@
         form-action 'none'"
     />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#004679" />
+    <meta name="theme-color" content="#1565c0" />
     <meta name="color-scheme" content="light" />
     <title>ページが見つかりません – しほしけコンバーター</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
     <style>
       :root {
-        --page-bg: #e7e5df;
+        --page-bg: #f5f5f5;
         --card: #ffffff;
-        --ink: #161b26;
-        --muted: #687085;
-        --primary: #1f5bd6;
-        --primary-hover: #1a4fbe;
-        --btn-outline-border: #cbd2de;
-        --btn-outline-hover: #f1f4f9;
-        --sans: "BIZ UDPGothic", -apple-system, BlinkMacSystemFont,
+        --ink: rgb(0 0 0 / 87%);
+        --muted: rgb(0 0 0 / 60%);
+        --primary: #1565c0;
+        --primary-hover: #0d47a1;
+        --btn-outline-border: rgb(0 0 0 / 24%);
+        --btn-outline-hover: #f1f6fb;
+        --sans: "Noto Sans JP", -apple-system, BlinkMacSystemFont,
           "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
       }
       * {
@@ -64,22 +64,24 @@
         width: 100%;
         max-width: 560px;
         background: var(--card);
-        border-radius: 12px;
+        border-radius: 4px;
         padding: 40px 32px;
         text-align: center;
-        box-shadow: 0 1px 3px rgb(22 27 38 / 8%);
+        box-shadow: 0 2px 1px -1px rgb(0 0 0 / 20%), 0 1px 1px rgb(0 0 0 / 14%),
+          0 1px 3px rgb(0 0 0 / 12%);
       }
       .code {
         margin: 0;
         font-size: 56px;
-        font-weight: 700;
+        font-weight: 500;
         line-height: 1;
         color: var(--muted);
         letter-spacing: 0.04em;
       }
       h1 {
         margin: 16px 0 8px;
-        font-size: 22px;
+        font-size: 20px;
+        font-weight: 500;
       }
       p {
         margin: 0 0 24px;
@@ -94,8 +96,8 @@
       a {
         display: inline-block;
         padding: 10px 18px;
-        border-radius: 8px;
-        font-weight: 700;
+        border-radius: 4px;
+        font-weight: 500;
         text-decoration: none;
       }
       .primary {
@@ -107,7 +109,7 @@
       }
       .secondary {
         border: 1px solid var(--btn-outline-border);
-        color: var(--ink);
+        color: var(--primary);
       }
       .secondary:hover {
         background: var(--btn-outline-hover);

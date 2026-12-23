@@ -8,7 +8,7 @@
 // select に値を反映して change を発火するので、値を読む既存処理
 // （$("subject").value など）や change リスナーはそのまま動く。
 //
-// colorOf(value) を渡すと各項目をその色で塗り分ける（科目の系統色用）。省略
+// colorOf(value) を渡すと、開いたリストの各項目をその色で塗り分ける（科目の系統色用）。省略
 // すると無地（年度・種類）。リストが作り直される場合は再構築後に refresh()。
 // =============================================================================
 
@@ -80,7 +80,6 @@ export function enhanceSelect(select, colorOf) {
   function syncTrigger() {
     const opt = select.options[select.selectedIndex];
     labelSpan.textContent = opt ? opt.textContent : "";
-    tint(trigger, opt ? opt.value : "");
   }
 
   function setActive(i) {
