@@ -46,6 +46,10 @@ import {
   setupDialog,
   setupCommonDialogs,
   fillSelect,
+  saveSelection,
+  savedSelection,
+  checkRadio,
+  chooseOption,
   buildHit,
 } from "./ui.js";
 import {
@@ -148,7 +152,21 @@ function updateSaveInfo() {
 // 資料を選び直したとき。前の資料についての結果表示を消す（処理中は残す）
 function onSelectionChange() {
   if (!isRunning()) clearStatus();
+  saveSelection({
+    exam: isYobi() ? "yobi" : "shihou",
+    year: $("year").value,
+    subject: $("subject").value,
+  });
   updateSaveInfo();
+}
+
+// 「戻る」や再読み込みのとき、前の選択に戻す
+function restoreSelection() {
+  const { exam, year, subject } = savedSelection();
+  checkRadio("exam", exam);
+  initSelectors();
+  chooseOption($("year"), year);
+  chooseOption($("subject"), subject);
 }
 
 // ─── 保存 ─────────────────────────────────────────────────────────────────
@@ -367,7 +385,7 @@ function applySearchHit(hit, yobi) {
 
 // ── 起動 ─────────────────────────────────────────────────────────────────
 window.addEventListener("DOMContentLoaded", () => {
-  initSelectors();
+  restoreSelection();
   updateSaveInfo();
   for (const id of ["year", "subject"])
     $(id).addEventListener("change", onSelectionChange);
