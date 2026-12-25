@@ -157,6 +157,26 @@ export function fillSelect(select, options) {
   select.replaceChildren(...options.map(([v, text]) => new Option(text, v)));
 }
 
+// ─── 選択内容の記憶 ───────────────────────────────────────────────────────
+// 別のページから「戻る」と、ブラウザは選択欄の値だけを画面の初期化より後に
+// 復元するため、表示中の資料と食い違う。そこで選択欄の自動復元は止め
+// （autocomplete="off"）、選択内容を履歴に覚えておいて初期化のときに反映する。
+export function saveSelection(selection) {
+  history.replaceState({ selection }, "");
+}
+
+export const savedSelection = () => history.state?.selection || {};
+
+export function checkRadio(name, value) {
+  const el = document.querySelector(`input[name="${name}"][value="${value}"]`);
+  if (el) el.checked = true;
+}
+
+// 選択肢に無い値（保存後に一覧が変わった場合など）は無視する
+export function chooseOption(select, value) {
+  if ([...select.options].some((o) => o.value === value)) select.value = value;
+}
+
 // ─── 検索結果 ─────────────────────────────────────────────────────────────
 // 1件分。見出し（title）を押すと onPick を呼ぶ（画面の選択欄へ反映して閉じる）。
 export function buildHit(hit, title, onPick) {

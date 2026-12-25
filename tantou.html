@@ -14,7 +14,7 @@
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self';
-        script-src 'self' https://cdn.jsdelivr.net 'sha256-vy54MRv+5U4angFvbFVy8myrLDtuMQva8nMzn4UECYA=' 'sha256-owFnofw9q3eYVNvA3Sr9N+jt793SuewaCoq/bXtkGXk=' 'sha256-7ExC3Z10mosJHIar2sP7LyvACKmK0ZY5YUlqSyGhNTA=' 'sha256-5RhX6bhtngYv/enAArD/5NFnRB0Yq34ne9RQdMLvbSg=';
+        script-src 'self' https://cdn.jsdelivr.net 'sha256-vy54MRv+5U4angFvbFVy8myrLDtuMQva8nMzn4UECYA=' 'sha256-owFnofw9q3eYVNvA3Sr9N+jt793SuewaCoq/bXtkGXk=' 'sha256-JkyhcPhzDQSKnoPgKZab8PUO+cYGunrbt6mOQz9INRc=' 'sha256-5RhX6bhtngYv/enAArD/5NFnRB0Yq34ne9RQdMLvbSg=';
         style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;
         font-src 'self' https://fonts.gstatic.com;
         img-src 'self' data:;
@@ -113,17 +113,17 @@
             <fieldset id="exam">
               <legend>試験</legend>
               <div class="radios">
-                <label><input type="radio" name="exam" value="shihou" checked />司法試験</label>
-                <label><input type="radio" name="exam" value="yobi" />予備試験</label>
+                <label><input type="radio" name="exam" value="shihou" autocomplete="off" checked />司法試験</label>
+                <label><input type="radio" name="exam" value="yobi" autocomplete="off" />予備試験</label>
               </div>
             </fieldset>
             <div class="field">
               <label for="year">年度</label>
-              <select id="year"></select>
+              <select id="year" autocomplete="off"></select>
             </div>
             <div class="field">
               <label for="subject">科目</label>
-              <select id="subject"></select>
+              <select id="subject" autocomplete="off"></select>
             </div>
             <div class="find">
               <p>年度が分からないとき</p>
@@ -424,7 +424,7 @@
          入口（app.js / tantou.js）から import される部品にも版番号を付け、
          ブラウザに古い部品が残って新しい入口と食い違うのを防ぐ。
          中身は scripts/bump-version.mjs が自動生成する（手で編集しない） -->
-    <script type="importmap">{"imports":{"./app.js":"./app.js?v=3de81e20dd","./convert.js":"./convert.js?v=3be43024be","./data.js":"./data.js?v=9cf771b6db","./format.js":"./format.js?v=e527744238","./moj.js":"./moj.js?v=cd8c8d308b","./news.js":"./news.js?v=50acd2dbc8","./pdfout.js":"./pdfout.js?v=9bc33eb3d5","./rules.js":"./rules.js?v=98d40d023b","./search.js":"./search.js?v=0c0d30c953","./tantou-moj.js":"./tantou-moj.js?v=7d4d3c5fd0","./tantou.js":"./tantou.js?v=b4fc0785fc","./ui.js":"./ui.js?v=9c838b9142","./years.js":"./years.js?v=3c463d19d4","./yobi-moj.js":"./yobi-moj.js?v=4f85fb9673","./yobi-years.js":"./yobi-years.js?v=a63917295e"}}</script>
+    <script type="importmap">{"imports":{"./app.js":"./app.js?v=48a6da28be","./convert.js":"./convert.js?v=3be43024be","./data.js":"./data.js?v=9cf771b6db","./format.js":"./format.js?v=e527744238","./moj.js":"./moj.js?v=cd8c8d308b","./news.js":"./news.js?v=50acd2dbc8","./pdfout.js":"./pdfout.js?v=9bc33eb3d5","./rules.js":"./rules.js?v=98d40d023b","./search.js":"./search.js?v=0c0d30c953","./tantou-moj.js":"./tantou-moj.js?v=7d4d3c5fd0","./tantou.js":"./tantou.js?v=5141de4396","./ui.js":"./ui.js?v=96de10b70d","./years.js":"./years.js?v=3c463d19d4","./yobi-moj.js":"./yobi-moj.js?v=4f85fb9673","./yobi-years.js":"./yobi-years.js?v=a63917295e"}}</script>
 
     <!-- モジュール初期化失敗や想定外のエラーを状態表示欄（#status）に表示する（調査支援） -->
     <script>
@@ -447,6 +447,6 @@
       })();
     </script>
 
-    <script type="module" src="./tantou.js?v=b4fc0785fc"></script>
+    <script type="module" src="./tantou.js?v=5141de4396"></script>
   </body>
 </html>

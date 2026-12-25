@@ -41,6 +41,10 @@ import {
   setupDialog,
   setupCommonDialogs,
   fillSelect,
+  saveSelection,
+  savedSelection,
+  checkRadio,
+  chooseOption,
   buildHit,
 } from "./ui.js";
 import {
@@ -134,7 +138,25 @@ function subjectsOf(yobi) {
 // （処理中は、その処理の結果を出す欄を残す）
 function onSelectionChange() {
   if (!isRunning()) clearStatus();
+  saveSelection({
+    exam: isYobi() ? "yobi" : "shihou",
+    year: $("year").value,
+    subject: $("subject").value,
+    type: docTypeNow,
+    format: selectedFormat(),
+  });
   refreshResult();
+}
+
+// 「戻る」や再読み込みのとき、前の選択に戻す
+function restoreSelection() {
+  const { exam, year, subject, type, format } = savedSelection();
+  checkRadio("exam", exam);
+  checkRadio("format", format);
+  initSelectors();
+  chooseOption($("year"), year);
+  chooseOption($("subject"), subject);
+  if (docTypesOf(isYobi()).includes(type)) setType(type);
 }
 
 // 試験種別の切替: 年度・科目・種類を作り直して表示し直す
@@ -566,7 +588,7 @@ async function saveLlm() {
 
 // ── 起動 ─────────────────────────────────────────────────────────────────
 window.addEventListener("DOMContentLoaded", () => {
-  initSelectors();
+  restoreSelection();
   setupTabs();
   // 選択（年度・科目・テキストの形式）を変えたらテキストを表示し直す
   for (const id of ["year", "subject", "format"])
