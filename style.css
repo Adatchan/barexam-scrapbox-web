@@ -169,19 +169,29 @@ a[target="_blank"]:not(.help-figure a)::after {
   padding: 12px 4px 12px var(--pad);
 }
 
-.site-name,
-.site-name:visited,
-.site-name:hover {
+/* ロゴ画像。左の負の余白は画像内の余白ぶんで、マークの左端を本文と揃える */
+.site-name {
+  display: block;
+  width: fit-content;
   color: var(--text-strong);
-  font-size: 1.125rem;
   font-weight: 700;
-  line-height: 1.5;
-  text-decoration: none;
+}
+
+.site-name img {
+  display: block;
+  width: auto;
+  height: 44px;
+  margin-left: -3px;
 }
 
 .unofficial {
   display: block;
-  line-height: 1.5;
+  width: fit-content;
+  margin-top: 8px;
+  padding: 7px;
+  border: 1px solid #4d4d4d;
+  border-radius: 8px;
+  line-height: 1;
 }
 
 .head-links,
@@ -908,14 +918,8 @@ mark {
   outline-offset: -4px;
 }
 
-/* 幅の狭いスマートフォンで、サイト名とタブを1行に収める */
+/* 幅の狭いスマートフォンで、タブを1行に収める */
 @media (max-width: 359.98px) {
-  .site-name,
-  .site-name:visited,
-  .site-name:hover {
-    font-size: 1rem;
-  }
-
   .tab {
     padding-right: 8px;
     padding-left: 8px;
@@ -941,17 +945,12 @@ mark {
     gap: 16px;
   }
 
-  .site-name,
-  .site-name:visited,
-  .site-name:hover {
-    font-size: 1.5rem;
+  .site-name img {
+    height: 56px;
   }
 
   .unofficial {
-    padding: 7px;
-    border: 1px solid #4d4d4d;
-    border-radius: 8px;
-    line-height: 1;
+    margin-top: 0;
   }
 
   #menu-open {
